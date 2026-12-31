@@ -1,174 +1,116 @@
 <script>
 import Administrator from '@/Layouts/Administrator.vue';
-import { Head, Link } from '@inertiajs/vue3';
-
+import { Head } from '@inertiajs/vue3';
 import CRUD from '@/Components/CRUD.vue';
 
 export default {
-    
+    components: { Administrator, Head, CRUD },
+
     props: {
         errors: Object,
-        sections: Object,
+        sections: [Array, Object],
     },
 
-    data: function () {
+    data() {
         return {
-
-            crud : {
+            crud: {
                 title: 'Subject Remarks',
+                subtitle: 'Define subject-specific remark codes and feedback templates for student assessments.',
+                addLabel: 'Add Subject Remark',
+                layout: 'cards',
+                card: {
+                    title: 'remark',
+                },
                 model: 'SubjectRemark',
                 files: '',
-                data: null,
-                rows: 10,
+                rows: 20,
                 orderBy: 'id',
                 order: 'desc',
                 with: 'grade,subject,subject_group',
+                whereHas: null,
                 table: [
-                    {
-                        field: 'id',
-                        text: 'No.',
-                        type: 'text',
-                        value: '',
-                        validation: '',
-                        display: true,
-                        isForm: false,
-                        isSearch: true,
-                        colWidth: 'w-20',
-                        fieldWidth: 'w-full' 
-                    },
-
-                    {
-                        field:'section_id',
-                        text:'Section name',
-                        type:'select',
-                        value:null,
-                        values:this.sections,
-                        validation:'required',
-                        display:false,
-                        isForm:true,
-                        isSearch:true,
-                        colWidth:'w-auto',
-                        fieldWidth:'w-full'
-                    },
-                    {
-                        field:'grade_id',
-                        text:'Grade',
-                        type:'select',
-                        value:null,
-                        values:[],
-                        validation:'required',
-                        display:true,
-                        display_value: 'grade,name',
-                        isForm:true,
-                        isSearch:true,
-                        colWidth:'w-auto',
-                        fieldWidth:'w-full'
-                    },
-                    {
-                        field:'subject_group_id',
-                        text:'Subject Group',
-                        type:'select',
-                        value:null,
-                        values:[],
-                        validation:'required',
-                        display:true,
-                        display_value: 'subject_group,name',
-                        isForm:true,
-                        isSearch:true,
-                        colWidth:'w-auto',
-                        fieldWidth:'w-full'
-                    },
-                    {
-                        field:'subject_in_group_id',
-                        text:'Subject',
-                        type:'select',
-                        value:null,
-                        values:[],
-                        validation:'required',
-                        display:true,
-                        display_value: 'subject,name',
-                        isForm:true,
-                        isSearch:false,
-                        colWidth:'w-auto',
-                        fieldWidth:'w-full'
-                    },
-
-                    {
-                        field:'code',
-                        text:'Remark Code',
-                        type:'text',
-                        value:null,
-                        validation:'required',
-                        display:true,
-                        isForm:true,
-                        isSearch:true,
-                        colWidth:'w-auto',
-                        fieldWidth:'w-full'
-                    },
-                    {
-                        field:'remark',
-                        text:'Remark',
-                        type:'text',
-                        value:null,
-                        validation:'required',
-                        display:true,
-                        isForm:true,
-                        isSearch:true,
-                        colWidth:'w-auto',
-                        fieldWidth:'w-full'
-                    },
-
+                    { field: 'id', text: 'No.', type: 'text', value: '', validation: '', display: true, isForm: false, isSearch: true },
+                    { field: 'section_id', text: 'Section', type: 'select', value: null, values: this.sections, validation: 'required', display: false, isForm: true, isSearch: true, fieldWidth: 'w-full md:w-1/2' },
+                    { field: 'grade_id', text: 'Grade', type: 'select', value: null, values: [], validation: 'required', display: true, display_value: 'grade,name', isForm: true, isSearch: true, fieldWidth: 'w-full md:w-1/2', badgeClass: 'bg-violet-50 text-violet-700 border-violet-200/70' },
+                    { field: 'subject_group_id', text: 'Subject Group', type: 'select', value: null, values: [], validation: 'required', display: true, display_value: 'subject_group,name', isForm: true, isSearch: true, fieldWidth: 'w-full md:w-1/2', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200/70' },
+                    { field: 'subject_in_group_id', text: 'Subject', type: 'select', value: null, values: [], validation: 'required', display: true, display_value: 'subject,name', isForm: true, isSearch: false, fieldWidth: 'w-full md:w-1/2', badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200/70' },
+                    { field: 'code', text: 'Remark Code', type: 'text', value: '', validation: 'required', display: true, isForm: true, isSearch: true, fieldWidth: 'w-full md:w-1/3', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200/70' },
+                    { field: 'remark', text: 'Remark', type: 'text', value: '', validation: 'required', display: true, isForm: true, isSearch: true, fieldWidth: 'w-full md:w-2/3' },
                 ],
             },
-
         };
     },
 
     methods: {
+        async loadGrades(sectionId) {
+            if (!sectionId) {
+                this.crud.table[2].values = [];
+                return;
+            }
+            const res = await fetch('/grade_manager/fetch/grade/' + sectionId);
+            this.crud.table[2].values = await res.json();
+        },
 
-        async change(e){
-            if(e.key == 'section_id'){
-                let a = await fetch('/grade_manager/fetch/grade/' + e.val);
-                this.crud.table[2].values = await a.json();
+        async loadSubjectGroups(gradeId) {
+            if (!gradeId) {
+                this.crud.table[3].values = [];
+                return;
+            }
+            const res = await fetch('/grade_manager/fetch/subject_group/' + gradeId);
+            this.crud.table[3].values = await res.json();
+        },
+
+        async loadSubjectsInGroup(groupId) {
+            if (!groupId) {
+                this.crud.table[4].values = [];
+                return;
+            }
+            const res = await fetch('/grade_manager/fetch/subject_in_group/' + groupId);
+            this.crud.table[4].values = await res.json();
+        },
+
+        async change(e) {
+            if (e.key === 'section_id') {
+                await this.loadGrades(e.val);
                 this.crud.table[2].value = null;
-            }
-            if(e.key == 'grade_id'){
-                let a = await fetch('/grade_manager/fetch/subject_group/' + e.val);
-                this.crud.table[3].values = await a.json();
+                this.crud.table[3].values = [];
                 this.crud.table[3].value = null;
+                this.crud.table[4].values = [];
+                this.crud.table[4].value = null;
             }
-            if(e.key == 'subject_group_id'){
-                let a = await fetch('/grade_manager/fetch/subject_in_group/' + e.val);
-                this.crud.table[4].values = await a.json();
+            if (e.key === 'grade_id') {
+                await this.loadSubjectGroups(e.val);
+                this.crud.table[3].value = null;
+                this.crud.table[4].values = [];
+                this.crud.table[4].value = null;
+            }
+            if (e.key === 'subject_group_id') {
+                await this.loadSubjectsInGroup(e.val);
                 this.crud.table[4].value = null;
             }
         },
 
-        init(){
-            this.crud.whereHas = this.$page.props.gbranch ? 'section,branch_id,' + this.$page.props.gbranch.id : null;
+        async handleEdit(row) {
+            const sectionId = row.section?.id || row.section_id;
+            const gradeId = row.grade?.id || row.grade_id;
+            const groupId = row.subject_group?.id || row.subject_group_id;
+            await Promise.all([
+                sectionId ? this.loadGrades(sectionId) : Promise.resolve(),
+                gradeId ? this.loadSubjectGroups(gradeId) : Promise.resolve(),
+                groupId ? this.loadSubjectsInGroup(groupId) : Promise.resolve(),
+            ]);
         },
-
     },
 
-    mounted: function() {
+    created() {
+        this.crud.whereHas = this.$page.props.gbranch ? 'section,branch_id,' + this.$page.props.gbranch.id : null;
     },
-
-    created: function() {
-        this.init();
-    },
-
-    components: { Administrator, Head, Link, CRUD }
-}
+};
 </script>
 
 <template>
-
-    <Head title="Grade Subject Remark" />
-
+    <Head title="Subject Remarks" />
     <Administrator>
-
-        <CRUD :crud="crud" @onChange="change($event)"></CRUD>
-
+        <CRUD :crud="crud" @onChange="change" @onEdit="handleEdit" />
     </Administrator>
-
 </template>

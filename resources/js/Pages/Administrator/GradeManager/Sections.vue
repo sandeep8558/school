@@ -1,105 +1,55 @@
 <script>
 import Administrator from '@/Layouts/Administrator.vue';
-import { Head, Link } from '@inertiajs/vue3';
-
+import { Head } from '@inertiajs/vue3';
 import CRUD from '@/Components/CRUD.vue';
 
 export default {
-    
+    components: { Administrator, Head, CRUD },
+
     props: {
         errors: Object,
     },
 
-    data: function () {
+    data() {
         return {
-            crud : {
+            crud: {
                 title: 'Section Manager',
+                subtitle: 'Organize school grades into sections such as Pre-Primary, Primary, and Secondary.',
+                addLabel: 'Add Section',
+                layout: 'cards',
+                card: {
+                    title: 'name',
+                },
                 model: 'Section',
                 files: '',
-                data: null,
-                rows: 10,
-                table: [
-                    {
-                        field:'id',
-                        text:'No.',
-                        type:'text',
-                        value:'',
-                        validation:'',
-                        display:true,
-                        isForm:false,
-                        isSearch:true,
-                        colWidth:'w-20',
-                        fieldWidth:'w-full'
-                    },
-                    {
-                        field:'branch_id',
-                        text:'Branch',
-                        type:'select',
-                        value:'',
-                        values: [],
-                        validation:'',
-                        display:false,
-                        isForm:true,
-                        isSearch:false,
-                        colWidth:'w-20',
-                        fieldWidth:'w-full'
-                    },
-                    {
-                        field:'name',
-                        text:'Section Name',
-                        type:'text',
-                        value:null,
-                        validation:'required',
-                        display:true,
-                        isForm:true,
-                        isSearch:true,
-                        colWidth:'w-auto',
-                        fieldWidth:'w-full'
-                    },
-                ],
+                rows: 20,
                 orderBy: 'id',
                 order: 'asc',
                 with: '',
                 where: null,
+                table: [
+                    { field: 'id', text: 'No.', type: 'text', value: '', validation: '', display: true, isForm: false, isSearch: true },
+                    { field: 'branch_id', text: 'Branch', type: 'select', value: '', values: [], validation: 'required', display: false, isForm: true, isSearch: false, fieldWidth: 'w-full md:w-1/2' },
+                    { field: 'name', text: 'Section Name', type: 'text', value: null, validation: 'required', display: true, isForm: true, isSearch: true, fieldWidth: 'w-full md:w-1/2' },
+                ],
             },
         };
     },
 
-    methods: {
-        
-        init(){
-            let gbranch = this.$page.props.gbranch;
-            if(gbranch){
-                this.crud.table[1].value = gbranch.id
-                this.crud.table[1].values = [{
-                    id: gbranch.id,
-                    text: gbranch.name
-                }];
-                this.crud.where = 'branch_id,=,'+gbranch.id;
-            }
-        },
-
+    created() {
+        const gbranch = this.$page.props.gbranch;
+        if (gbranch) {
+            this.crud.table[1].value = gbranch.id;
+            this.crud.table[1].values = [{ id: gbranch.id, text: gbranch.name }];
+            this.crud.where = 'branch_id,=,' + gbranch.id;
+        }
     },
-
-    mounted: function() {
-    },
-
-    created: function() {
-        this.init();
-    },
-
-    components: { Administrator, Head, Link, CRUD }
-}
+};
 </script>
 
 <template>
-
     <Head title="Sections" />
-
     <Administrator>
-
-        <CRUD :crud="crud"></CRUD>
-
+        <CRUD :crud="crud" />
     </Administrator>
-
 </template>

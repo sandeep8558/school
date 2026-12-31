@@ -7,7 +7,9 @@ import {
     PencilSquareIcon,
     TrashIcon,
     ChevronUpIcon,
-    ChevronDownIcon
+    ChevronDownIcon,
+    ArrowsUpDownIcon,
+    RectangleStackIcon
 } from '@heroicons/vue/24/outline';
 
 export default {
@@ -20,6 +22,8 @@ export default {
         TrashIcon,
         ChevronUpIcon,
         ChevronDownIcon,
+        ArrowsUpDownIcon,
+        RectangleStackIcon,
     },
 
     props: {
@@ -38,8 +42,8 @@ export default {
                 kuthe: 'Anywhere',
                 kay: 'id',
                 shodha: '',
-                order: this.crud.order,
-                order_by: this.crud.orderBy,
+                order: this.crud.order || 'desc',
+                order_by: this.crud.orderBy || 'id',
             },
             next_page_url: null,
             current_page: 1,
@@ -49,6 +53,28 @@ export default {
             where: '',
             whereHas: '',
         };
+    },
+
+    computed: {
+        myData() {
+            return this.data;
+        },
+
+        isCardLayout() {
+            return this.crud.layout !== 'table';
+        },
+
+        displayCols() {
+            return (this.crud.table || []).filter((c) => c.display);
+        },
+
+        sortableCols() {
+            return (this.crud.table || []).filter((c) => c.display);
+        },
+
+        fileCol() {
+            return (this.crud.table || []).find((c) => c.display && c.type === 'file') || null;
+        },
     },
 
     methods: {
@@ -127,18 +153,62 @@ export default {
             } else {
                 this.search.order_by = elm.display_value;
             }
-
             this.search.order = order;
             this.getData(1, false);
         },
 
+        toggleOrderDirection() {
+            this.search.order = this.search.order === 'asc' ? 'desc' : 'asc';
+            this.getData(1, false);
+        },
+
         setValue(row, val) {
+            if (!val) return null;
             const a = val.split(',');
             let b = row;
             a.forEach((d) => {
                 b = b != null ? b[d] : null;
             });
             return b;
+        },
+
+        colValue(row, col) {
+            return col.display_value !== undefined ? this.setValue(row, col.display_value) : row[col.field];
+        },
+
+        cardTitle(row) {
+            if (this.crud.card && this.crud.card.title) {
+                return this.setValue(row, this.crud.card.title);
+            }
+            const primary = this.displayCols.find((c) => c.field !== 'id' && c.type !== 'file');
+            return primary ? this.colValue(row, primary) : `#${row.id}`;
+        },
+
+        cardSubtitle(row) {
+            if (this.crud.card && this.crud.card.subtitle) {
+                return this.setValue(row, this.crud.card.subtitle);
+            }
+            return null;
+        },
+
+        cardMetaCols(row) {
+            const titleKey = this.crud.card?.title || (this.displayCols.find((c) => c.field !== 'id' && c.type !== 'file')?.field);
+            const subtitleKey = this.crud.card?.subtitle || null;
+
+            return this.displayCols
+                .filter((c) => {
+                    if (c.field === 'id' || c.type === 'file') return false;
+                    const key = c.display_value || c.field;
+                    if (key === titleKey || c.field === titleKey) return false;
+                    if (subtitleKey && (key === subtitleKey || c.field === subtitleKey)) return false;
+                    return true;
+                })
+                .map((c) => ({
+                    label: c.text,
+                    value: this.colValue(row, c),
+                    badgeClass: c.badgeClass || 'bg-slate-100 text-slate-700 border-slate-200/80',
+                }))
+                .filter((m) => m.value !== null && m.value !== undefined && m.value !== '');
         },
 
         save() {
@@ -156,12 +226,16 @@ export default {
             this.isForm = true;
             this.setItem(item);
             this.$emit('onEdit', item);
+            this.$nextTick(() => {
+                const formEl = this.$refs.crudForm;
+                if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
         },
 
         deleteRow(item) {
             this.$swal.fire({
                 title: 'Delete Record?',
-                text: 'Do you want to permanently delete this row?',
+                text: 'Do you want to permanently delete this record?',
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#e11d48',
@@ -232,12 +306,6 @@ export default {
         },
     },
 
-    computed: {
-        myData() {
-            return this.data;
-        },
-    },
-
     created() {
         this.title = this.crud.title != null && this.crud.title;
         this.where = this.crud.where || '';
@@ -270,10 +338,12 @@ export default {
                     <div class="flex items-center gap-2.5">
                         <h1 class="text-xl sm:text-2xl font-bold text-slate-900">{{ title }}</h1>
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
-                            {{ myData.length }} loaded
+                            {{ myData.length }}
                         </span>
                     </div>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Create, search, update, and manage records.</p>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                        {{ crud.subtitle || 'Create, search, update, and manage records.' }}
+                    </p>
                 </div>
 
                 <button
@@ -285,14 +355,14 @@ export default {
                 >
                     <XMarkIcon v-if="isForm" class="w-4 h-4" />
                     <PlusIcon v-else class="w-4 h-4" />
-                    <span>{{ isForm ? 'Close Form' : 'Add New' }}</span>
+                    <span>{{ isForm ? 'Close Form' : (crud.addLabel || 'Add New') }}</span>
                 </button>
             </div>
 
             <!-- Collapsible Form -->
-            <form v-if="isForm" @submit.prevent="save" method="post" class="mt-6 bg-slate-50/80 border border-slate-200 rounded-2xl p-5">
+            <form ref="crudForm" v-if="isForm" @submit.prevent="save" method="post" class="mt-6 bg-slate-50/80 border border-slate-200 rounded-2xl p-5">
                 <h2 class="text-base font-bold text-slate-900 mb-4">
-                    {{ form.id == null ? 'Add Record' : 'Update Record' }}
+                    {{ form.id == null ? (crud.addLabel || 'Add Record') : 'Update Record' }}
                 </h2>
 
                 <div class="flex flex-wrap -mx-2">
@@ -360,6 +430,7 @@ export default {
                                     v-model="form[elm.field]"
                                     class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                                 >
+                                    <option :value="null">Select {{ elm.text }}</option>
                                     <option v-for="option in elm.values" :key="option.id" :value="option.id">
                                         {{ option.text }}
                                     </option>
@@ -390,9 +461,9 @@ export default {
                 </div>
             </form>
 
-            <!-- Search Toolbar -->
-            <search class="mt-5 flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
-                <div class="flex items-center gap-2">
+            <!-- Search & Sort Toolbar -->
+            <search class="mt-5 flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
+                <div class="flex flex-wrap items-center gap-2">
                     <select
                         name="kuthe"
                         id="kuthe"
@@ -439,11 +510,105 @@ export default {
                     >
                         Search
                     </button>
+                    <button
+                        v-if="isCardLayout"
+                        type="button"
+                        @click="toggleOrderDirection"
+                        :title="search.order === 'asc' ? 'Sorted Ascending' : 'Sorted Descending'"
+                        aria-label="Toggle sort direction"
+                        class="p-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-white text-slate-600 hover:text-indigo-600 transition-colors shrink-0"
+                    >
+                        <ArrowsUpDownIcon class="w-4 h-4" />
+                    </button>
                 </div>
             </search>
 
-            <!-- Data Table -->
-            <div class="mt-5 rounded-xl border border-slate-200 overflow-x-auto">
+            <!-- CARD LAYOUT (Default Modern Full-Width Cards) -->
+            <div v-if="isCardLayout" class="mt-5">
+                <div v-if="myData && myData.length > 0" class="grid grid-cols-1 gap-2.5">
+                    <article
+                        v-for="row in myData"
+                        :key="row.id"
+                        class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 bg-white hover:border-indigo-200 hover:shadow-sm transition-all duration-150"
+                    >
+                        <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+                            <!-- Thumbnail or Icon -->
+                            <div v-if="fileCol" class="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
+                                <img
+                                    :src="colValue(row, fileCol)"
+                                    alt=""
+                                    class="w-full h-full object-cover"
+                                />
+                            </div>
+                            <div v-else class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+                                <RectangleStackIcon class="w-5 h-5" />
+                            </div>
+
+                            <!-- Card Details -->
+                            <div class="min-w-0">
+                                <h3 class="text-sm sm:text-base font-semibold text-slate-900">
+                                    {{ cardTitle(row) }}
+                                </h3>
+                                <p v-if="cardSubtitle(row)" class="text-xs text-slate-500 mt-0.5">
+                                    {{ cardSubtitle(row) }}
+                                </p>
+                                <div v-if="cardMetaCols(row).length > 0" class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                    <span
+                                        v-for="meta in cardMetaCols(row)"
+                                        :key="meta.label"
+                                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-medium border"
+                                        :class="meta.badgeClass"
+                                    >
+                                        <span class="opacity-70">{{ meta.label }}:</span>
+                                        <strong class="font-semibold">{{ meta.value }}</strong>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row Actions -->
+                        <div class="flex items-center justify-end gap-1 shrink-0">
+                            <Link
+                                v-for="btn in buttons"
+                                :key="btn.text"
+                                :href="setURL(btn.route, row)"
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 transition-colors mr-1"
+                            >
+                                {{ btn.text }}
+                            </Link>
+
+                            <button
+                                type="button"
+                                @click="editRow(row)"
+                                title="Edit"
+                                aria-label="Edit record"
+                                class="p-2 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+                            >
+                                <PencilSquareIcon class="w-4 h-4" />
+                            </button>
+
+                            <button
+                                type="button"
+                                @click="deleteRow(row)"
+                                title="Delete"
+                                aria-label="Delete record"
+                                class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                            >
+                                <TrashIcon class="w-4 h-4" />
+                            </button>
+                        </div>
+                    </article>
+                </div>
+
+                <div v-else-if="!isLoading" class="text-center py-12 px-4 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50">
+                    <RectangleStackIcon class="w-10 h-10 text-slate-300 mx-auto mb-3" />
+                    <h3 class="text-sm font-semibold text-slate-700">No records found</h3>
+                    <p class="text-xs text-slate-500 mt-1">Try adjusting your search or click "{{ crud.addLabel || 'Add New' }}" to create one.</p>
+                </div>
+            </div>
+
+            <!-- TABLE LAYOUT (Optional if crud.layout === 'table') -->
+            <div v-else class="mt-5 rounded-xl border border-slate-200 overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead class="bg-slate-50 border-b border-slate-200">
                         <tr>
@@ -484,13 +649,13 @@ export default {
                                 <td v-if="col.display" class="px-4 py-3 text-sm text-slate-700 whitespace-nowrap" :class="col.colWidth">
                                     <template v-if="col.type === 'file'">
                                         <img
-                                            :src="col.display_value !== undefined ? setValue(row, col.display_value) : row[col.field]"
+                                            :src="colValue(row, col)"
                                             class="h-12 w-12 rounded-lg object-cover border border-slate-200"
                                             alt=""
                                         />
                                     </template>
                                     <template v-else>
-                                        {{ col.display_value !== undefined ? setValue(row, col.display_value) : row[col.field] }}
+                                        {{ colValue(row, col) }}
                                     </template>
                                 </td>
                             </template>
