@@ -262,72 +262,77 @@ export default {
 
             <!-- School Profile Hero Card -->
             <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                <!-- Decorative Top Banner -->
-                <div class="h-24 sm:h-28 bg-gradient-to-r from-slate-900 via-indigo-950 to-violet-900 relative">
-                    <div class="absolute inset-0 opacity-20 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
-                </div>
+                <!-- Subtle Top Accent Strip -->
+                <div class="h-1.5 bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600"></div>
 
-                <div class="px-5 sm:px-8 pb-6">
-                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12 sm:-mt-14 relative z-10">
-                        <div class="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-5">
-                            <!-- School Logo -->
-                            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white border-4 border-white shadow-md ring-1 ring-slate-200 flex items-center justify-center overflow-hidden shrink-0">
-                                <img
-                                    v-if="$page.props.settings && $page.props.settings.logo"
-                                    :src="$page.props.settings.logo"
-                                    :alt="$page.props.settings.schoolName || 'School Logo'"
-                                    class="w-full h-full object-contain p-2"
-                                />
-                                <BuildingLibraryIcon v-else class="w-12 h-12 text-indigo-500" />
-                            </div>
+                <!-- Header Content -->
+                <div class="p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-5 min-w-0">
+                        <!-- School Logo -->
+                        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center overflow-hidden shrink-0 p-2.5">
+                            <img
+                                v-if="$page.props.settings && $page.props.settings.logo"
+                                :src="$page.props.settings.logo"
+                                :alt="$page.props.settings.schoolName || 'School Logo'"
+                                class="w-full h-full object-contain"
+                            />
+                            <BuildingLibraryIcon v-else class="w-10 h-10 text-indigo-500" />
+                        </div>
 
-                            <!-- School Title & Tagline -->
-                            <div class="pt-1 sm:pb-1">
+                        <!-- School Title & Tagline -->
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2.5">
                                 <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
                                     {{ $page.props.settings?.schoolName || 'School Name Not Set' }}
                                 </h1>
-                                <p v-if="$page.props.settings?.tagLine" class="text-sm sm:text-base text-indigo-600 font-medium mt-0.5">
-                                    {{ $page.props.settings.tagLine }}
-                                </p>
                             </div>
-                        </div>
-
-                        <!-- Edit Profile CTA -->
-                        <div class="shrink-0">
-                            <Link
-                                href="/settings"
-                                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors"
-                            >
-                                <Cog6ToothIcon class="w-4 h-4" />
-                                <span>Edit School Profile</span>
-                            </Link>
+                            <p v-if="$page.props.settings?.tagLine" class="text-sm sm:text-base text-slate-500 font-medium mt-1">
+                                {{ $page.props.settings.tagLine }}
+                            </p>
                         </div>
                     </div>
 
-                    <!-- School Contact Metadata -->
-                    <div class="mt-6 pt-5 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-slate-600">
-                        <div class="flex items-start gap-2.5">
-                            <MapPinIcon class="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" />
-                            <div>
-                                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Address</p>
-                                <p class="text-slate-700 mt-0.5">{{ fullSchoolAddress || 'Not configured' }}</p>
-                            </div>
-                        </div>
+                    <!-- Edit Profile CTA -->
+                    <div class="shrink-0">
+                        <Link
+                            href="/settings"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors"
+                        >
+                            <Cog6ToothIcon class="w-4 h-4" />
+                            <span>Edit School Profile</span>
+                        </Link>
+                    </div>
+                </div>
 
-                        <div class="flex items-start gap-2.5">
-                            <EnvelopeIcon class="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" />
-                            <div class="min-w-0">
-                                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Email</p>
-                                <p class="text-slate-700 mt-0.5 truncate">{{ data?.email || 'Not configured' }}</p>
-                            </div>
+                <!-- School Contact Metadata Bar -->
+                <div class="px-6 sm:px-7 py-4 bg-slate-50/80 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                    <div class="flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-white border border-slate-200/80 text-indigo-600 flex items-center justify-center shrink-0 shadow-sm">
+                            <MapPinIcon class="w-4 h-4" />
                         </div>
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Address</p>
+                            <p class="text-slate-700 font-medium mt-0.5 leading-snug">{{ fullSchoolAddress || 'Not configured' }}</p>
+                        </div>
+                    </div>
 
-                        <div class="flex items-start gap-2.5">
-                            <PhoneIcon class="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" />
-                            <div>
-                                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Phone</p>
-                                <p class="text-slate-700 mt-0.5">{{ data?.phone || 'Not configured' }}</p>
-                            </div>
+                    <div class="flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-white border border-slate-200/80 text-indigo-600 flex items-center justify-center shrink-0 shadow-sm">
+                            <EnvelopeIcon class="w-4 h-4" />
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Email</p>
+                            <p class="text-slate-700 font-medium mt-0.5 truncate">{{ data?.email || 'Not configured' }}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-white border border-slate-200/80 text-indigo-600 flex items-center justify-center shrink-0 shadow-sm">
+                            <PhoneIcon class="w-4 h-4" />
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Phone</p>
+                            <p class="text-slate-700 font-medium mt-0.5">{{ data?.phone || 'Not configured' }}</p>
                         </div>
                     </div>
                 </div>
