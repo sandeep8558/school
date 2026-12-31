@@ -140,7 +140,7 @@ export default {
 
 <template>
 
-    <Head title="Division" />
+    <Head title="Language Manager" />
 
     <Administrator>
 

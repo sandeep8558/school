@@ -1,307 +1,508 @@
 <script>
 import Administrator from '@/Layouts/Administrator.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import {openModal, closeModal} from "jenesius-vue-modal";
+import { openModal, closeModal } from 'jenesius-vue-modal';
 import ShiftPlanForm from '@/Pages/Administrator/BranchBootstrap/ShiftPlanForm.vue';
+import {
+    ClockIcon,
+    PlusIcon,
+    XMarkIcon,
+    PencilSquareIcon,
+    TrashIcon
+} from '@heroicons/vue/24/outline';
 
 export default {
-
-    components: { Administrator, Head, Link, ShiftPlanForm, },
+    components: {
+        Administrator,
+        Head,
+        Link,
+        ShiftPlanForm,
+        ClockIcon,
+        PlusIcon,
+        XMarkIcon,
+        PencilSquareIcon,
+        TrashIcon,
+    },
 
     props: {
         errors: Object,
-        student_shifts: Object,
+        student_shifts: Array,
     },
 
-    data: function () {
+    data() {
         return {
             isForm: false,
             form: useForm({
                 branch_id: this.$page.props.gbranch ? this.$page.props.gbranch.id : null,
                 id: null,
-                name: null,
-                from: null,
-                to: null,
+                name: '',
+                from: '',
+                to: '',
             }),
         };
     },
 
     methods: {
+        toggleForm() {
+            if (this.isForm) {
+                this.closeForm();
+            } else {
+                this.resetForm();
+                this.isForm = true;
+                this.$nextTick(() => {
+                    const el = document.getElementById('student-shift-name');
+                    if (el) el.focus();
+                });
+            }
+        },
 
-        save(){
+        closeForm() {
+            this.isForm = false;
+            this.resetForm();
+        },
+
+        resetForm() {
+            this.form.reset();
+            this.form.clearErrors();
+            this.form.id = null;
+            this.form.branch_id = this.$page.props.gbranch ? this.$page.props.gbranch.id : null;
+        },
+
+        save() {
+            const isEditing = this.form.id != null;
             this.form.post('/branch_bootstrap/save_student_shift', {
-                onSuccess: data => {
-                    if(this.form.id != null){
+                preserveScroll: true,
+                onSuccess: () => {
+                    if (isEditing) {
                         this.isForm = false;
                     }
-                    this.form.reset();
-                }
+                    this.resetForm();
+                },
             });
         },
 
-        editRow(student_shift){
+        editRow(student_shift) {
+            this.form.clearErrors();
             this.form.id = student_shift.id;
+            this.form.branch_id = student_shift.branch_id || (this.$page.props.gbranch ? this.$page.props.gbranch.id : null);
             this.form.name = student_shift.name;
             this.form.from = student_shift.from;
             this.form.to = student_shift.to;
             this.isForm = true;
+            this.$nextTick(() => {
+                const el = document.getElementById('student-shift-name');
+                if (el) {
+                    el.focus();
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
         },
 
-        deleteRow(student_shift){
-
+        deleteRow(student_shift) {
             this.$swal.fire({
-                title: "Warning",
-                text: "Do you want to delete this student shift?",
+                title: 'Delete Student Shift?',
+                text: `Are you sure you want to delete "${student_shift.name}"?`,
+                icon: 'warning',
                 showCancelButton: true,
-                showConfirmButton: true,
-                cancelButtonText: 'No',
-                confirmButtonText: 'Yes',
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                cancelButtonText: 'Cancel',
+                confirmButtonText: 'Yes, Delete',
             }).then((e) => {
-                if(e.isConfirmed){
-
+                if (e.isConfirmed) {
                     this.form.id = student_shift.id;
                     this.form.name = student_shift.name;
                     this.form.from = student_shift.from;
                     this.form.to = student_shift.to;
 
                     this.form.post('/branch_bootstrap/delete_student_shift', {
-                        onSuccess: data => {
-                            this.form.reset();
-                        }
+                        preserveScroll: true,
+                        onSuccess: () => {
+                            this.resetForm();
+                        },
                     });
-
                 }
             });
-
         },
 
-        deletePlan(plan){
+        deletePlan(plan) {
             this.$swal.fire({
-                title: "Warning",
-                text: "Do you want to delete this student shift plan?",
+                title: 'Delete Shift Slot?',
+                text: `Delete Period #${plan.period_index} (${plan.slot})?`,
+                icon: 'warning',
                 showCancelButton: true,
-                showConfirmButton: true,
-                cancelButtonText: 'No',
-                confirmButtonText: 'Yes',
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                cancelButtonText: 'Cancel',
+                confirmButtonText: 'Yes, Delete',
             }).then((e) => {
-                if(e.isConfirmed){
-
-                    let frm = useForm({
-                        id: plan.id
-                    });
-
+                if (e.isConfirmed) {
+                    const frm = useForm({ id: plan.id });
                     frm.post('/branch_bootstrap/delete_student_shift_plan', {
-                        onSuccess: data => {
-                        }
+                        preserveScroll: true,
                     });
-
                 }
             });
         },
 
-        async shodStudentShiftPlanForm(student_shift){
-
-            let frm = await openModal(ShiftPlanForm, {
-                student_shift : student_shift,
+        async showStudentShiftPlanForm(student_shift) {
+            const frm = await openModal(ShiftPlanForm, {
+                student_shift: student_shift,
             });
 
-            frm.on('close', e => {
+            frm.on('close', () => {
                 closeModal();
             });
 
-            frm.on('save', e => {
-                let frm = useForm(e);
-                frm.post('/branch_bootstrap/save_student_shift_plan', {
-                    onFinish: res => {
+            frm.on('save', (e) => {
+                const payload = useForm(e);
+                payload.post('/branch_bootstrap/save_student_shift_plan', {
+                    preserveScroll: true,
+                    onFinish: () => {
                         closeModal();
                     },
                 });
             });
         },
 
-        async editPlan(plan){
-            
-            let frm = await openModal(ShiftPlanForm, {
-                plan : plan,
+        async editPlan(plan) {
+            const frm = await openModal(ShiftPlanForm, {
+                plan: plan,
             });
 
-            frm.on('close', e => {
+            frm.on('close', () => {
                 closeModal();
             });
 
-            frm.on('save', e => {
-                let frm = useForm(e);
-                frm.post('/branch_bootstrap/save_student_shift_plan', {
-                    onFinish: res => {
+            frm.on('save', (e) => {
+                const payload = useForm(e);
+                payload.post('/branch_bootstrap/save_student_shift_plan', {
+                    preserveScroll: true,
+                    onFinish: () => {
                         closeModal();
                     },
                 });
             });
         },
 
-    },
+        sortedPlans(plans) {
+            if (!Array.isArray(plans)) return [];
+            return [...plans].sort((a, b) => Number(a.period_index) - Number(b.period_index));
+        },
 
-    mounted: function() {
+        slotTheme(slot) {
+            switch (slot) {
+                case 'Lecture':
+                    return {
+                        border: 'border-indigo-200 hover:border-indigo-300',
+                        badge: 'bg-indigo-600 text-white',
+                        pill: 'bg-indigo-50 text-indigo-700',
+                    };
+                case 'Short Break':
+                case 'Long Break':
+                    return {
+                        border: 'border-amber-200 hover:border-amber-300',
+                        badge: 'bg-amber-500 text-white',
+                        pill: 'bg-amber-50 text-amber-700',
+                    };
+                case 'Prayer':
+                case 'Assembly':
+                    return {
+                        border: 'border-emerald-200 hover:border-emerald-300',
+                        badge: 'bg-emerald-600 text-white',
+                        pill: 'bg-emerald-50 text-emerald-700',
+                    };
+                default:
+                    return {
+                        border: 'border-violet-200 hover:border-violet-300',
+                        badge: 'bg-violet-600 text-white',
+                        pill: 'bg-violet-50 text-violet-700',
+                    };
+            }
+        },
+
+        formatTime(timeStr) {
+            if (!timeStr) return '';
+            const parts = String(timeStr).split(':');
+            let hours = parseInt(parts[0], 10);
+            const mins = parts[1] || '00';
+            if (isNaN(hours)) return timeStr;
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12 || 12;
+            return `${String(hours).padStart(2, '0')}:${mins} ${ampm}`;
+        },
     },
-}
+};
 </script>
 
 <template>
-
-    <Head title="Student Shift" />
+    <Head title="Student Shift Manager" />
 
     <Administrator>
-
-        <div class="box">
-
-            <div class="w-full">
-
-                <div class="mb-6 flex items-center">
-                    <h2 class="text-2xl font-bold w-full">Student Shift Manager</h2>
-                    <div class="w-80">
-                        <button class="btn float-right" :class="isForm ? 'btn-red' : 'btn-orange'" @click="isForm = !isForm;">
-                            <span class="inline-block mr-3"> {{ isForm ? 'X' : '+' }} </span>
-                            <span>{{ isForm ? 'Close Form' : 'Add Student Shift' }}</span>
-                        </button>
+        <div class="w-full space-y-6">
+            <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                <!-- Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Student Shift Manager</h1>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                                {{ student_shifts?.length || 0 }}
+                            </span>
+                        </div>
+                        <p class="text-sm text-slate-500 mt-0.5">Configure student school shifts and period-by-period bell timings.</p>
                     </div>
+
+                    <button
+                        type="button"
+                        @click="toggleForm"
+                        :aria-expanded="isForm"
+                        aria-controls="studentShiftForm"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-colors whitespace-nowrap"
+                        :class="isForm ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-indigo-600 text-white hover:bg-indigo-700'"
+                    >
+                        <XMarkIcon v-if="isForm" class="w-4 h-4" />
+                        <PlusIcon v-else class="w-4 h-4" />
+                        <span>{{ isForm ? 'Close Form' : 'Add Student Shift' }}</span>
+                    </button>
                 </div>
 
-                <div v-if="isForm" class="form-box bg-white" id="branchForm">
+                <!-- Add / Edit Shift Form -->
+                <div v-if="isForm" id="studentShiftForm" class="mt-6 bg-slate-50/80 border border-slate-200 rounded-2xl p-5">
+                    <h2 id="student-shift-form-heading" class="text-base font-bold text-slate-900 mb-4">
+                        {{ form.id == null ? 'Add New Student Shift' : 'Update Student Shift' }}
+                    </h2>
 
-                    <div class="w-full mb-5">
-                        <h2 class="text-2xl font-bold uppercase py-6 text-left">Add Student Shift Here!</h2>
-                    </div>
+                    <form @submit.prevent="save" aria-labelledby="student-shift-form-heading" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div>
+                                <label for="student-shift-branch" class="block text-sm font-medium text-slate-700 mb-1.5">Branch</label>
+                                <select
+                                    id="student-shift-branch"
+                                    name="branch_id"
+                                    v-model="form.branch_id"
+                                    class="w-full rounded-xl border border-slate-300 bg-slate-100 px-3.5 py-2.5 text-sm text-slate-700"
+                                >
+                                    <option v-if="$page.props.gbranch" :value="$page.props.gbranch.id">
+                                        {{ $page.props.gbranch.name }}
+                                    </option>
+                                </select>
+                                <p v-if="form.errors.branch_id || errors?.branch_id" class="mt-1 text-xs text-rose-600" role="alert">
+                                    {{ form.errors.branch_id || errors.branch_id }}
+                                </p>
+                            </div>
 
-                    <div class="w-full mb-5">
-                        <div class="relative">
-                            <select id="floating_outlined" class="peer floating-inp" v-model="form.branch_id" placeholder="" :readonly="true">
-                                <template v-if="$page.props.gbranch != null">
-                                    <option :value="$page.props.gbranch.id">{{ $page.props.gbranch.name }}</option>
-                                </template>
-                            </select>
-                            <label for="floating_outlined" class="floating-lbl">Branch</label>
+                            <div>
+                                <label for="student-shift-name" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    Shift Name <span class="text-rose-500" aria-hidden="true">*</span>
+                                </label>
+                                <input
+                                    id="student-shift-name"
+                                    name="name"
+                                    type="text"
+                                    v-model="form.name"
+                                    required
+                                    placeholder="e.g. Morning Shift"
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                                />
+                                <p v-if="form.errors.name || errors?.name" class="mt-1 text-xs text-rose-600" role="alert">
+                                    {{ form.errors.name || errors.name }}
+                                </p>
+                            </div>
+
+                            <div>
+                                <label for="student-shift-from" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    From Time <span class="text-rose-500" aria-hidden="true">*</span>
+                                </label>
+                                <input
+                                    id="student-shift-from"
+                                    name="from"
+                                    type="time"
+                                    v-model="form.from"
+                                    required
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                                />
+                                <p v-if="form.errors.from || errors?.from" class="mt-1 text-xs text-rose-600" role="alert">
+                                    {{ form.errors.from || errors.from }}
+                                </p>
+                            </div>
+
+                            <div>
+                                <label for="student-shift-to" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    To Time <span class="text-rose-500" aria-hidden="true">*</span>
+                                </label>
+                                <input
+                                    id="student-shift-to"
+                                    name="to"
+                                    type="time"
+                                    v-model="form.to"
+                                    required
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                                />
+                                <p v-if="form.errors.to || errors?.to" class="mt-1 text-xs text-rose-600" role="alert">
+                                    {{ form.errors.to || errors.to }}
+                                </p>
+                            </div>
                         </div>
-                        <span v-if="errors" class="text-sm text-red-500">{{ errors.branch_id }}</span>
-                    </div>
 
-                    <div class="w-full mb-5">
-                        <div class="relative">
-                            <input type="text" id="floating_outlined" class="peer floating-inp" v-model="form.name" placeholder="" />
-                            <label for="floating_outlined" class="floating-lbl">Student Shift Name</label>
+                        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
+                            <button
+                                type="button"
+                                @click="closeForm"
+                                class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="form.processing"
+                                class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 shadow-sm transition-colors"
+                            >
+                                {{ form.processing ? 'Saving...' : (form.id == null ? 'Add Student Shift' : 'Update Student Shift') }}
+                            </button>
                         </div>
-                        <span v-if="errors" class="text-sm text-red-500">{{ errors.name }}</span>
-                    </div>
-
-                    <div class="w-full mb-5">
-                        <div class="relative">
-                            <input type="time" id="floating_outlined" class="peer floating-inp" v-model="form.from" placeholder="" />
-                            <label for="floating_outlined" class="floating-lbl">From Time</label>
-                        </div>
-                        <span v-if="errors" class="text-sm text-red-500">{{ errors.from }}</span>
-                    </div>
-
-                    <div class="w-full mb-5">
-                        <div class="relative">
-                            <input type="time" id="floating_outlined" class="peer floating-inp" v-model="form.to" placeholder="" />
-                            <label for="floating_outlined" class="floating-lbl">To Time</label>
-                        </div>
-                        <span v-if="errors" class="text-sm text-red-500">{{ errors.to }}</span>
-                    </div>
-
-                    <div class="w-full">
-                        <button :disabled="form.processing" @click="save()" class="btn btn-purple disabled:btn-red">
-                            {{ form.id == null ? 'Add Student Shift' : 'Update Student Shift' }}
-                        </button>
-                    </div>
-
+                    </form>
                 </div>
 
-                <hr class="">
+                <!-- Student Shifts List (Full Width Cards) -->
+                <div v-if="student_shifts && student_shifts.length > 0" class="mt-6 space-y-5">
+                    <article
+                        v-for="student_shift in student_shifts"
+                        :key="student_shift.id"
+                        class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm"
+                    >
+                        <!-- Shift Header -->
+                        <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                                    <ClockIcon class="w-5 h-5" />
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <h3 class="text-base font-bold text-slate-900">{{ student_shift.name }}</h3>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-white border border-slate-200 text-slate-700">
+                                            {{ formatTime(student_shift.from) }} – {{ formatTime(student_shift.to) }}
+                                        </span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700">
+                                            {{ student_shift.student_shift_plans?.length || 0 }} Slots
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
 
-                <div v-for="student_shift in student_shifts" :key="student_shift.id" class="w-full p-6 odd:bg-gray-200 border rounded-md shadow-sm">
-
-                    <div  class="flex space-x-10 items-center">
-                        <div class="w-full">
-                            <h1 class="text-xl font-bold">{{student_shift.name}}: {{ student_shift.from }} - {{ student_shift.to }}</h1>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button
+                                    type="button"
+                                    @click="showStudentShiftPlanForm(student_shift)"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 transition-colors mr-1"
+                                >
+                                    <PlusIcon class="w-3.5 h-3.5" />
+                                    <span>Add Slot</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="editRow(student_shift)"
+                                    title="Edit Shift"
+                                    aria-label="Edit Shift"
+                                    class="p-2 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+                                >
+                                    <PencilSquareIcon class="w-4 h-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="deleteRow(student_shift)"
+                                    title="Delete Shift"
+                                    aria-label="Delete Shift"
+                                    class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                                >
+                                    <TrashIcon class="w-4 h-4" />
+                                </button>
+                            </div>
                         </div>
-                        <div class="w-80 text-right">
 
-                            
+                        <!-- Period Slots Timeline -->
+                        <div class="p-5">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                                <div
+                                    v-for="plan in sortedPlans(student_shift.student_shift_plans)"
+                                    :key="plan.id"
+                                    class="group relative flex items-stretch rounded-xl border bg-white shadow-sm transition-all duration-150 overflow-hidden"
+                                    :class="slotTheme(plan.slot).border"
+                                >
+                                    <!-- Period Index Column -->
+                                    <div
+                                        class="w-12 flex flex-col items-center justify-center shrink-0 px-1"
+                                        :class="slotTheme(plan.slot).badge"
+                                    >
+                                        <span class="text-lg font-bold leading-none">{{ plan.period_index }}</span>
+                                        <span
+                                            class="mt-1 text-[9px] font-bold uppercase tracking-wider opacity-90"
+                                            :title="plan.is_in_halfday === 'Yes' ? 'Included in Halfday' : 'Full day only'"
+                                        >
+                                            {{ plan.is_in_halfday === 'Yes' ? 'HD' : 'FD' }}
+                                        </span>
+                                    </div>
 
-                            <button @click="editRow(student_shift)" class="btn btn-orange px-2 mr-1">
-                                <svg class="w-4 h-4 stroke-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 21 21">
-                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M7.418 17.861 1 20l2.139-6.418m4.279 4.279 10.7-10.7a3.027 3.027 0 0 0-2.14-5.165c-.802 0-1.571.319-2.139.886l-10.7 10.7m4.279 4.279-4.279-4.279m2.139 2.14 7.844-7.844m-1.426-2.853 4.279 4.279"/>
-                                </svg>
-                            </button>
+                                    <!-- Slot Details -->
+                                    <div class="flex-1 p-2.5 min-w-0">
+                                        <span
+                                            class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide"
+                                            :class="slotTheme(plan.slot).pill"
+                                        >
+                                            {{ plan.slot }}
+                                        </span>
+                                        <p class="mt-1.5 text-xs font-semibold text-slate-800 whitespace-nowrap">
+                                            {{ formatTime(plan.from) }}
+                                        </p>
+                                        <p class="text-[11px] text-slate-500 whitespace-nowrap">
+                                            to {{ formatTime(plan.to) }}
+                                        </p>
+                                    </div>
 
-                            <button @click="deleteRow(student_shift)" class="btn btn-red px-2">
-                                <svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 20">
-                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M1 5h16M7 8v8m4-8v8M7 1h4a1 1 0 0 1 1 1v3H6V2a1 1 0 0 1 1-1ZM3 5h12v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5Z"/>
-                                </svg>
-                            </button>
-                        </div>
-                        
-                    </div>
-
-                    <div class="flex flex-wrap">
-                        <div v-for="plan in student_shift.student_shift_plans" :key="plan.id" class="w-auto mt-3 mr-3 text-sm border border-gray-600 shadow-sm rounded-md">
-                            <div class="flex relative group cursor-pointer">
-
-                                <div class="bg-gray-600 text-white flex items-center text-2xl rounded-l-md">
-                                    <div class="px-4">
-                                        <p class="text-center">{{ plan.period_index }}</p>
-                                        <p class="text-sm text-center">{{ plan.is_in_halfday[0] }}</p>
+                                    <!-- Hover Actions -->
+                                    <div class="absolute top-1.5 right-1.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 rounded-lg p-0.5 shadow-sm border border-slate-200">
+                                        <button
+                                            type="button"
+                                            @click="editPlan(plan)"
+                                            title="Edit Slot"
+                                            aria-label="Edit Slot"
+                                            class="p-1 rounded-md text-amber-600 hover:bg-amber-50"
+                                        >
+                                            <PencilSquareIcon class="w-3.5 h-3.5" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            @click="deletePlan(plan)"
+                                            title="Delete Slot"
+                                            aria-label="Delete Slot"
+                                            class="p-1 rounded-md text-rose-600 hover:bg-rose-50"
+                                        >
+                                            <TrashIcon class="w-3.5 h-3.5" />
+                                        </button>
                                     </div>
                                 </div>
 
-                                <div class="flex flex-col space-y-1 py-2 px-3">
-                                    <div class="uppercase text-xs">{{plan.slot}}</div>
-                                    <div>{{plan.from}}</div>
-                                    <hr class="border border-gray-600">
-                                    <div>{{plan.to}}</div>
-                                </div>
-
-                                <button @click="editPlan(plan)" class="btn btn-orange absolute -top-3 p-2 hidden group-hover:block">
-                                    <svg class="w-4 h-4 stroke-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 21 21">
-                                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M7.418 17.861 1 20l2.139-6.418m4.279 4.279 10.7-10.7a3.027 3.027 0 0 0-2.14-5.165c-.802 0-1.571.319-2.139.886l-10.7 10.7m4.279 4.279-4.279-4.279m2.139 2.14 7.844-7.844m-1.426-2.853 4.279 4.279"/>
-                                    </svg>
+                                <!-- Quick Add Slot Tile -->
+                                <button
+                                    type="button"
+                                    @click="showStudentShiftPlanForm(student_shift)"
+                                    class="flex flex-col items-center justify-center gap-1.5 min-h-[84px] rounded-xl border-2 border-dashed border-slate-200 text-slate-500 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50/40 transition-colors p-3"
+                                >
+                                    <PlusIcon class="w-5 h-5" />
+                                    <span class="text-xs font-semibold">Add Period Slot</span>
                                 </button>
-
-                                <button @click="deletePlan(plan)" class="btn btn-red absolute -top-3 right-0 p-2 hidden group-hover:block">
-                                    <svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 20">
-                                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M1 5h16M7 8v8m4-8v8M7 1h4a1 1 0 0 1 1 1v3H6V2a1 1 0 0 1 1-1ZM3 5h12v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5Z"/>
-                                    </svg>
-                                </button>
-
                             </div>
-
                         </div>
-
-                        <div class="w-auto mt-3 text-sm border border-gray-600 shadow-sm rounded-md">
-                            <div class="flex relative group h-full">
-
-                                <div class="flex items-center text-2xl rounded-l-md h-full">
-                                    <button @click="shodStudentShiftPlanForm(student_shift)" class="btn btn-purple px-2 py-5 h-full">
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                                        </svg>
-
-                                    </button>
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
+                    </article>
                 </div>
 
-            </div>
-
+                <!-- Empty State -->
+                <div v-else class="mt-6 text-center py-12 px-4 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50">
+                    <ClockIcon class="w-10 h-10 text-slate-300 mx-auto mb-3" />
+                    <h3 class="text-sm font-semibold text-slate-700">No student shifts added yet</h3>
+                    <p class="text-xs text-slate-500 mt-1">Click "Add Student Shift" to configure bell schedules.</p>
+                </div>
+            </section>
         </div>
-
-
     </Administrator>
-
 </template>

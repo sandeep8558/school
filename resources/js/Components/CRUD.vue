@@ -1,19 +1,41 @@
 <script>
-import { useForm, router } from '@inertiajs/vue3';
-import {  Link } from '@inertiajs/vue3';
+import { useForm, Link } from '@inertiajs/vue3';
+import {
+    PlusIcon,
+    XMarkIcon,
+    MagnifyingGlassIcon,
+    PencilSquareIcon,
+    TrashIcon,
+    ChevronUpIcon,
+    ChevronDownIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon
+} from '@heroicons/vue/24/outline';
 
 export default {
-    
+    components: {
+        Link,
+        PlusIcon,
+        XMarkIcon,
+        MagnifyingGlassIcon,
+        PencilSquareIcon,
+        TrashIcon,
+        ChevronUpIcon,
+        ChevronDownIcon,
+        ChevronLeftIcon,
+        ChevronRightIcon,
+    },
+
     props: {
         crud: Object,
         errors: Object,
     },
 
-    data: function () {
+    data() {
         return {
             isForm: false,
-            title: "CRUD",
-            form: useForm ({}),
+            title: 'CRUD',
+            form: useForm({}),
             data: [],
             search: {
                 rows: this.crud.rows,
@@ -33,22 +55,43 @@ export default {
     },
 
     methods: {
+        getData(page = 1) {
+            const url =
+                '/crud/index?model=' +
+                this.crud.model +
+                '&kuthe=' +
+                this.search.kuthe +
+                '&kay=' +
+                this.search.kay +
+                '&shodha=' +
+                this.search.shodha +
+                '&page=' +
+                page +
+                '&rows=' +
+                this.search.rows +
+                '&order_by=' +
+                this.search.order_by +
+                '&order=' +
+                this.search.order +
+                '&with=' +
+                (this.crud.with || '') +
+                '&where=' +
+                (this.where || '') +
+                '&whereHas=' +
+                (this.whereHas || '');
 
-        getData(page = 1){
-            let url = '/crud/index?model=' + this.crud.model + '&kuthe=' + this.search.kuthe + '&kay=' + this.search.kay + '&shodha=' + this.search.shodha + '&page=' + page + '&rows=' + this.search.rows + '&order_by=' + this.search.order_by + '&order=' + this.search.order + '&with=' + this.crud.with + '&where=' + this.where + '&whereHas=' + this.whereHas;
-            fetch(url).then(data => {
-                data.json().then((ddd) => {
+            fetch(url).then((res) => {
+                res.json().then((ddd) => {
                     this.next_page_url = ddd.next_page_url;
                     this.prev_page_url = ddd.prev_page_url;
                     this.current_page = ddd.current_page;
                     this.data = ddd.data;
                 });
-            })
+            });
         },
 
-        changeOrder(order, elm){{
-
-            if(elm.display_value == undefined){
+        changeOrder(order, elm) {
+            if (elm.display_value === undefined) {
                 this.search.order_by = elm.field;
             } else {
                 this.search.order_by = elm.display_value;
@@ -56,20 +99,21 @@ export default {
 
             this.search.order = order;
             this.getData();
-        }},
+        },
 
-        setValue(row, val){
-            let a = val.split(",")
+        setValue(row, val) {
+            const a = val.split(',');
             let b = row;
-            a.forEach(d => {
+            a.forEach((d) => {
                 b = b != null ? b[d] : null;
             });
             return b;
         },
 
-        save (){
+        save() {
             this.form.post('/crud/save', {
-                onSuccess: (data) => {
+                preserveScroll: true,
+                onSuccess: () => {
                     this.isForm = this.form.id == null ? true : false;
                     this.reset();
                     this.getData();
@@ -77,315 +121,421 @@ export default {
             });
         },
 
-        editRow(item){
+        editRow(item) {
             this.isForm = true;
             this.setItem(item);
             this.$emit('onEdit', item);
         },
 
-        deleteRow(item){
+        deleteRow(item) {
             this.$swal.fire({
-                title: "Warning",
-                text: "Do you want to delete this row?",
+                title: 'Delete Record?',
+                text: 'Do you want to permanently delete this row?',
+                icon: 'warning',
                 showCancelButton: true,
-                showConfirmButton: true,
-                cancelButtonText: 'No',
-                confirmButtonText: 'Yes',
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                cancelButtonText: 'Cancel',
+                confirmButtonText: 'Yes, Delete',
             }).then((e) => {
-                if(e.isConfirmed){
+                if (e.isConfirmed) {
                     this.setItem(item);
                     this.form.post('/crud/delete', {
-                        onFinish: data => {
+                        preserveScroll: true,
+                        onFinish: () => {
                             this.reset();
                             this.getData();
-                        }
+                        },
                     });
                 }
             });
         },
 
-        reset (){
-            this.crud.table.forEach(data => {
-                if(data.isForm){
+        reset() {
+            this.crud.table.forEach((data) => {
+                if (data.isForm) {
                     this.form[data.field] = data.value;
                 }
             });
             this.form.id = null;
         },
 
-        setItem(item){
+        setItem(item) {
             this.form.id = item.id;
-            this.crud.table.forEach(data => {
-                if(data.isForm){
+            this.crud.table.forEach((data) => {
+                if (data.isForm) {
                     this.form[data.field] = item[data.field];
                 }
             });
         },
 
-        setItems () {
-            let fdata = {
+        setItems() {
+            const fdata = {
                 id: null,
                 model: this.crud.model,
                 files: this.crud.files,
                 table: this.crud.table,
             };
-            this.crud.table.forEach(data => {
-                if(data.isForm){
+            this.crud.table.forEach((data) => {
+                if (data.isForm) {
                     fdata[data.field] = data.value;
                 }
             });
             this.form = useForm(fdata);
         },
 
-        emitE(key, val){
-            this.$emit('onChange', {key:key,val:val});
+        emitE(key, val) {
+            this.$emit('onChange', { key: key, val: val });
         },
 
-        setFile(field, e){
+        setFile(field, e) {
             this.form[field] = e.target.files[0];
         },
 
-        setURL(str, row){
-            let a = str.match(/{([^}]+)}/);
-            if(a != null){
+        setURL(str, row) {
+            const a = str.match(/{([^}]+)}/);
+            if (a != null) {
                 str = str.replaceAll(a[0], row[a[1]]);
             }
-            
             return str;
         },
-
     },
 
     computed: {
-        myData(){
+        myData() {
             return this.data;
         },
     },
 
-    created: function() {
-
+    created() {
         this.title = this.crud.title != null && this.crud.title;
-
-        this.where = this.crud.where;
-
-        this.whereHas = this.crud.whereHas;
-
+        this.where = this.crud.where || '';
+        this.whereHas = this.crud.whereHas || '';
         this.setItems();
-
         this.getData();
-
     },
 
-    mounted: function() {
-        if (this.crud.buttons != undefined && this.crud.buttons != null && this.crud.buttons != ''){
+    mounted() {
+        if (this.crud.buttons !== undefined && this.crud.buttons != null && this.crud.buttons !== '') {
             this.buttons = this.crud.buttons;
         }
-
-        
     },
-
-    components: { Link }
-}
+};
 </script>
 
-
 <template>
-
-<div class="w-full overflow-hidden">
-    <div class="flex flex-col">
-
-        <div class="mb-4 shadow border rounded-md">
-
-            <div class="w-full p-3 flex items-center">
-                <div class="w-full">
-                    <h2 class="text-xl uppercase font-semibold">{{title}}</h2>
+    <div class="w-full space-y-5">
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+            <!-- Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900">{{ title }}</h1>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Create, search, update, and manage records.</p>
                 </div>
-                <div class="w-auto">
-                    <button @click="isForm = !isForm; reset()" class="btn transition-all duration-200" :class="isForm ? 'btn-red' : 'btn-purple'">{{ isForm ? 'Close' : 'Add' }}</button>
-                </div>
+
+                <button
+                    type="button"
+                    @click="isForm = !isForm; reset()"
+                    :aria-expanded="isForm"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-colors whitespace-nowrap"
+                    :class="isForm ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-indigo-600 text-white hover:bg-indigo-700'"
+                >
+                    <XMarkIcon v-if="isForm" class="w-4 h-4" />
+                    <PlusIcon v-else class="w-4 h-4" />
+                    <span>{{ isForm ? 'Close Form' : 'Add New' }}</span>
+                </button>
             </div>
 
+            <!-- Collapsible Form -->
+            <form v-if="isForm" @submit.prevent="save" method="post" class="mt-6 bg-slate-50/80 border border-slate-200 rounded-2xl p-5">
+                <h2 class="text-base font-bold text-slate-900 mb-4">
+                    {{ form.id == null ? 'Add Record' : 'Update Record' }}
+                </h2>
 
-            <form @submit.prevent="save" method="post">
-                <div v-if="isForm" class="w-full p-5 border-t flex flex-wrap items-center bg-white rounded-b-md">
-
-                    <template v-for="elm in crud.table" :key="elm">
+                <div class="flex flex-wrap -mx-2">
+                    <template v-for="elm in crud.table" :key="elm.field">
                         <template v-if="elm.isForm">
-
                             <!-- File -->
-                            <div v-if="elm.type == 'file'" class="mb-5" :class="elm.fieldWidth">
-                                <div class="relative">
-                                    <label for="floating_outlined" class="">{{ elm.text }}</label>
-                                    <input @change="setFile(elm.field, $event)" type="file" id="floating_outlined" class="peer inp inp-file" placeholder="" />
-                                </div>
-                                <span v-if="$page.props.errors" class="text-sm text-red-500">{{ $page.props.errors[elm.field] }}</span>
+                            <div v-if="elm.type === 'file'" class="px-2 mb-4" :class="elm.fieldWidth || 'w-full'">
+                                <label :for="'crud-field-' + elm.field" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    {{ elm.text }}
+                                </label>
+                                <input
+                                    @change="setFile(elm.field, $event)"
+                                    type="file"
+                                    :id="'crud-field-' + elm.field"
+                                    class="block w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border border-slate-300 bg-white rounded-xl p-1.5"
+                                />
+                                <p v-if="$page.props.errors && $page.props.errors[elm.field]" class="mt-1 text-xs text-rose-600" role="alert">
+                                    {{ $page.props.errors[elm.field] }}
+                                </p>
                             </div>
 
                             <!-- Text -->
-                            <div v-if="elm.type == 'text'" class="mb-5" :class="elm.fieldWidth">
-                                <div class="relative">
-                                    <input @change="emitE(elm.field, form[elm.field])" type="text" id="floating_outlined" class="peer floating-inp" v-model="form[elm.field]" placeholder="" />
-                                    <label for="floating_outlined" class="floating-lbl">{{ elm.text }}</label>
-                                </div>
-                                <span v-if="$page.props.errors" class="text-sm text-red-500">{{ $page.props.errors[elm.field] }}</span>
+                            <div v-if="elm.type === 'text'" class="px-2 mb-4" :class="elm.fieldWidth || 'w-full'">
+                                <label :for="'crud-field-' + elm.field" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    {{ elm.text }}
+                                </label>
+                                <input
+                                    @change="emitE(elm.field, form[elm.field])"
+                                    type="text"
+                                    :id="'crud-field-' + elm.field"
+                                    v-model="form[elm.field]"
+                                    :placeholder="'Enter ' + elm.text"
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                                />
+                                <p v-if="$page.props.errors && $page.props.errors[elm.field]" class="mt-1 text-xs text-rose-600" role="alert">
+                                    {{ $page.props.errors[elm.field] }}
+                                </p>
                             </div>
 
                             <!-- Date -->
-                            <div v-if="elm.type == 'date'" class="mb-5" :class="elm.fieldWidth">
-                                <div class="relative">
-                                    <input @change="emitE(elm.field, form[elm.field])" type="date" id="floating_outlined" class="peer floating-inp" v-model="form[elm.field]" placeholder="" />
-                                    <label for="floating_outlined" class="floating-lbl">{{ elm.text }}</label>
-                                </div>
-                                <span v-if="$page.props.errors" class="text-sm text-red-500">{{ $page.props.errors[elm.field] }}</span>
+                            <div v-if="elm.type === 'date'" class="px-2 mb-4" :class="elm.fieldWidth || 'w-full'">
+                                <label :for="'crud-field-' + elm.field" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    {{ elm.text }}
+                                </label>
+                                <input
+                                    @change="emitE(elm.field, form[elm.field])"
+                                    type="date"
+                                    :id="'crud-field-' + elm.field"
+                                    v-model="form[elm.field]"
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                                />
+                                <p v-if="$page.props.errors && $page.props.errors[elm.field]" class="mt-1 text-xs text-rose-600" role="alert">
+                                    {{ $page.props.errors[elm.field] }}
+                                </p>
                             </div>
 
                             <!-- Select -->
-                            <div v-if="elm.type == 'select'" class="mb-5" :class="elm.fieldWidth">
-                                <div class="relative">
-                                    <select @change="emitE(elm.field, form[elm.field])" id="floating_outlined" class="peer floating-inp" v-model="form[elm.field]" placeholder="">
-                                        <option v-for="option in elm.values" :key="option.id" :value="option.id">{{ option.text }}</option>
-                                    </select>
-                                    <label for="floating_outlined" class="floating-lbl">{{ elm.text }}</label>
-                                </div>
-                                <span v-if="$page.props.errors" class="text-sm text-red-500">{{ $page.props.errors[elm.field] }}</span>
+                            <div v-if="elm.type === 'select'" class="px-2 mb-4" :class="elm.fieldWidth || 'w-full'">
+                                <label :for="'crud-field-' + elm.field" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    {{ elm.text }}
+                                </label>
+                                <select
+                                    @change="emitE(elm.field, form[elm.field])"
+                                    :id="'crud-field-' + elm.field"
+                                    v-model="form[elm.field]"
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                                >
+                                    <option v-for="option in elm.values" :key="option.id" :value="option.id">
+                                        {{ option.text }}
+                                    </option>
+                                </select>
+                                <p v-if="$page.props.errors && $page.props.errors[elm.field]" class="mt-1 text-xs text-rose-600" role="alert">
+                                    {{ $page.props.errors[elm.field] }}
+                                </p>
                             </div>
-
                         </template>
                     </template>
+                </div>
 
-                    <div class="w-full">
-                        <button :disabled="form.processing" type="submit" class="btn btn-purple disabled:btn-red">
-                            {{ form.id == null ? 'Save' : 'Update' }}
-                        </button>
-                    </div>
-
+                <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
+                    <button
+                        type="button"
+                        @click="isForm = false; reset()"
+                        class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-colors"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        :disabled="form.processing"
+                        type="submit"
+                        class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 shadow-sm transition-colors"
+                    >
+                        {{ form.processing ? 'Saving...' : (form.id == null ? 'Save' : 'Update') }}
+                    </button>
                 </div>
             </form>
 
-        </div>
-        
+            <!-- Search Toolbar -->
+            <search class="mt-5 flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
+                <div class="flex items-center gap-2">
+                    <select
+                        name="rows"
+                        id="rows"
+                        v-model="search.rows"
+                        @change="getData(1)"
+                        aria-label="Rows per page"
+                        class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    >
+                        <option value="1">1</option>
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
 
-        
+                    <select
+                        name="kuthe"
+                        id="kuthe"
+                        v-model="search.kuthe"
+                        aria-label="Match mode"
+                        class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    >
+                        <option value="Anywhere">Contains</option>
+                        <option value="Exact">Exact Match</option>
+                    </select>
 
-        
+                    <select
+                        name="kay"
+                        id="kay"
+                        v-model="search.kay"
+                        aria-label="Search column"
+                        class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    >
+                        <template v-for="col in crud.table" :key="col.field">
+                            <option v-if="col.isSearch" :value="col.display_value !== undefined ? col.display_value : col.field">
+                                {{ col.text }}
+                            </option>
+                        </template>
+                    </select>
+                </div>
 
-        <div class="rounded-md">
+                <div class="flex-1 flex items-center gap-2">
+                    <div class="relative flex-1">
+                        <MagnifyingGlassIcon class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                            name="shodha"
+                            id="shodha"
+                            type="search"
+                            v-model="search.shodha"
+                            @keyup.enter="getData(1)"
+                            placeholder="Search records..."
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 pl-9 pr-3 py-2 text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                        />
+                    </div>
+                    <button
+                        type="button"
+                        @click="getData(1)"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors shrink-0"
+                    >
+                        Search
+                    </button>
+                </div>
+            </search>
 
-            <!-- Search Console -->
-            <div class="w-full mb-4 shadow border rounded-md flex items-center">
-
-                <select name="rows" id="rows" v-model="search.rows" class="rounded-l-md focus:ring-0">
-                    <option value="1">1</option>
-                    <option value="10">10</option>
-                    <option value="25">25</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                </select>
-                
-                <select name="kuthe" id="kuthe" v-model="search.kuthe" class="focus:ring-0">
-                    <option value="Anywhere">Anywhere</option>
-                    <option value="Exact">Exact</option>
-                </select>
-                
-                <select name="kay" id="kay" v-model="search.kay" class="focus:ring-0">
-                    <template v-for="col in crud.table" :key="col.field">
-                        <option v-if="col.isSearch" :value="col.display_value != undefined ? col.display_value : col.field">{{ col.text }}</option>
-                    </template>
-                </select>
-
-                <input name="shodha" id="shodha" type="search" v-model="search.shodha" class="w-full focus:ring-0">
-
-                <button @click="getData()" class="btn btn-purple rounded-none rounded-r-md">Search</button>
-
-            </div>
-
-
-            <!-- Result Table -->
-            <div class="box rounded-md overflow-auto p-0 scrollbar-thin">
-
-                <table class="w-full">
-                    <thead class="bg-gray-50 border-b-2 border-gray-200">
-                        <tr class="w-full">
+            <!-- Data Table -->
+            <div class="mt-5 rounded-xl border border-slate-200 overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200">
+                        <tr>
                             <template v-for="col in crud.table" :key="col.field">
-                                <th v-if="col.display" class="p-3 text-sm font-semibold tracking-wide text-left">
-                                    <div class="items-center flex space-x-2">
-                                        <div class="flex flex-col">
-
-                                            <button @click="changeOrder('asc', col)" class="btn shadow-none p-0 rounded-none rounded-b rotate-180" :class="(search.order == 'asc' & (search.order_by == col.field || search.order_by == col.display_value)) ? 'btn-red' : 'btn-order'">
-                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-3">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                                                </svg>
+                                <th v-if="col.display" class="px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+                                    <div class="flex items-center gap-2">
+                                        <span>{{ col.text }}</span>
+                                        <span class="inline-flex flex-col -space-y-1">
+                                            <button
+                                                type="button"
+                                                @click="changeOrder('asc', col)"
+                                                aria-label="Sort ascending"
+                                                class="p-0.5 rounded hover:bg-slate-200"
+                                                :class="search.order === 'asc' && (search.order_by === col.field || search.order_by === col.display_value) ? 'text-indigo-600' : 'text-slate-400'"
+                                            >
+                                                <ChevronUpIcon class="w-3 h-3" />
                                             </button>
-
-                                            <button @click="changeOrder('desc', col)" class="btn shadow-none p-0 rounded-none rounded-b" :class="(search.order == 'desc' & (search.order_by == col.field || search.order_by == col.display_value)) ? 'btn-red' : 'btn-order'">
-                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-3">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                                                </svg>
+                                            <button
+                                                type="button"
+                                                @click="changeOrder('desc', col)"
+                                                aria-label="Sort descending"
+                                                class="p-0.5 rounded hover:bg-slate-200"
+                                                :class="search.order === 'desc' && (search.order_by === col.field || search.order_by === col.display_value) ? 'text-indigo-600' : 'text-slate-400'"
+                                            >
+                                                <ChevronDownIcon class="w-3 h-3" />
                                             </button>
-                                            
-                                        </div>
-                                        
-                                        <span class="whitespace-nowrap">{{ col.text }}</span>
+                                        </span>
                                     </div>
                                 </th>
                             </template>
-                            <th></th>
+                            <th class="px-4 py-3 text-right text-xs font-bold uppercase tracking-wider text-slate-500">Actions</th>
                         </tr>
                     </thead>
 
-                    <tbody class="divide-y divide-gray-100">
-                        <tr v-for="row in myData" :key="row.id" class="odd:bg-white even:bg-gray-50">
-                            
+                    <tbody class="divide-y divide-slate-100 bg-white">
+                        <tr v-for="row in myData" :key="row.id" class="hover:bg-slate-50/80 transition-colors">
                             <template v-for="col in crud.table" :key="col.field">
-                                <td v-if="col.display" class="p-3 text-sm text-gray-700 whitespace-nowrap" :class="col.colWidth">
-                                    <template v-if="col.type == 'file'">
-                                        <img :src="col.display_value != undefined ? setValue(row, col.display_value) : row[col.field]" class="h-16">
+                                <td v-if="col.display" class="px-4 py-3 text-sm text-slate-700 whitespace-nowrap" :class="col.colWidth">
+                                    <template v-if="col.type === 'file'">
+                                        <img
+                                            :src="col.display_value !== undefined ? setValue(row, col.display_value) : row[col.field]"
+                                            class="h-12 w-12 rounded-lg object-cover border border-slate-200"
+                                            alt=""
+                                        />
                                     </template>
-                                    <template v-if="col.type != 'file'">
-                                        {{ col.display_value != undefined ? setValue(row, col.display_value) : row[col.field] }}
+                                    <template v-else>
+                                        {{ col.display_value !== undefined ? setValue(row, col.display_value) : row[col.field] }}
                                     </template>
                                 </td>
                             </template>
 
-                            <td class="p-3 text-right text-sm text-gray-700 whitespace-nowrap items-start relative">
+                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1">
+                                    <Link
+                                        v-for="btn in buttons"
+                                        :key="btn.text"
+                                        :href="setURL(btn.route, row)"
+                                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 transition-colors mr-1"
+                                    >
+                                        {{ btn.text }}
+                                    </Link>
 
-                                <template v-for="btn in buttons" :key="btn.text">
-                                    <Link :href="setURL(btn.route, row)" class="btn btn-purple px-2 py-2 text-xs mr-1 relative"><span>{{ btn.text }}</span></Link>
-                                </template>
-                                
-                                
-                                <button @click="editRow(row)" class="btn btn-orange px-2 mr-1 relative">
-                                    <svg class="w-4 h-4 stroke-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 21 21">
-                                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M7.418 17.861 1 20l2.139-6.418m4.279 4.279 10.7-10.7a3.027 3.027 0 0 0-2.14-5.165c-.802 0-1.571.319-2.139.886l-10.7 10.7m4.279 4.279-4.279-4.279m2.139 2.14 7.844-7.844m-1.426-2.853 4.279 4.279"/>
-                                    </svg>
-                                </button>
+                                    <button
+                                        type="button"
+                                        @click="editRow(row)"
+                                        title="Edit"
+                                        aria-label="Edit row"
+                                        class="p-2 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+                                    >
+                                        <PencilSquareIcon class="w-4 h-4" />
+                                    </button>
 
-                                <button @click="deleteRow(row)" class="btn btn-red px-2">
-                                    <svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 20">
-                                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M1 5h16M7 8v8m4-8v8M7 1h4a1 1 0 0 1 1 1v3H6V2a1 1 0 0 1 1-1ZM3 5h12v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5Z"/>
-                                    </svg>
-                                </button>
+                                    <button
+                                        type="button"
+                                        @click="deleteRow(row)"
+                                        title="Delete"
+                                        aria-label="Delete row"
+                                        class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                                    >
+                                        <TrashIcon class="w-4 h-4" />
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
 
+                        <tr v-if="!myData || myData.length === 0">
+                            <td :colspan="crud.table.length + 1" class="px-4 py-10 text-center text-sm text-slate-400">
+                                No records found.
                             </td>
                         </tr>
                     </tbody>
-
                 </table>
-
             </div>
 
             <!-- Pagination -->
-            <div>
-                <button @click="getData(current_page - 1)" :disabled="prev_page_url == null" :class="prev_page_url == null ? 'btn-disabled' : 'btn-purple'" class="btn">Previous</button>
-                <button @click="getData(current_page + 1)" :disabled="next_page_url == null" :class="next_page_url == null ? 'btn-disabled' : 'btn-purple'" class="btn float-right">Next</button>
+            <div class="mt-4 flex items-center justify-between">
+                <button
+                    type="button"
+                    @click="getData(current_page - 1)"
+                    :disabled="prev_page_url == null"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors"
+                    :class="prev_page_url == null ? 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'"
+                >
+                    <ChevronLeftIcon class="w-4 h-4" />
+                    <span>Previous</span>
+                </button>
+
+                <span class="text-xs font-medium text-slate-500">Page {{ current_page }}</span>
+
+                <button
+                    type="button"
+                    @click="getData(current_page + 1)"
+                    :disabled="next_page_url == null"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors"
+                    :class="next_page_url == null ? 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'"
+                >
+                    <span>Next</span>
+                    <ChevronRightIcon class="w-4 h-4" />
+                </button>
             </div>
-
-
-        </div>
-
-        
-
+        </section>
     </div>
-</div>
 </template>
-
