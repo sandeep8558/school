@@ -7,9 +7,7 @@ import {
     PencilSquareIcon,
     TrashIcon,
     ChevronUpIcon,
-    ChevronDownIcon,
-    ChevronLeftIcon,
-    ChevronRightIcon
+    ChevronDownIcon
 } from '@heroicons/vue/24/outline';
 
 export default {
@@ -22,8 +20,6 @@ export default {
         TrashIcon,
         ChevronUpIcon,
         ChevronDownIcon,
-        ChevronLeftIcon,
-        ChevronRightIcon,
     },
 
     props: {
@@ -38,7 +34,7 @@ export default {
             form: useForm({}),
             data: [],
             search: {
-                rows: this.crud.rows,
+                rows: this.crud.rows || 20,
                 kuthe: 'Anywhere',
                 kay: 'id',
                 shodha: '',
@@ -46,8 +42,9 @@ export default {
                 order_by: this.crud.orderBy,
             },
             next_page_url: null,
-            prev_page_url: null,
             current_page: 1,
+            isLoading: false,
+            observer: null,
             buttons: [],
             where: '',
             whereHas: '',
@@ -55,7 +52,10 @@ export default {
     },
 
     methods: {
-        getData(page = 1) {
+        async getData(page = 1, append = false) {
+            if (this.isLoading) return;
+            this.isLoading = true;
+
             const url =
                 '/crud/index?model=' +
                 this.crud.model +
@@ -64,7 +64,7 @@ export default {
                 '&kay=' +
                 this.search.kay +
                 '&shodha=' +
-                this.search.shodha +
+                encodeURIComponent(this.search.shodha || '') +
                 '&page=' +
                 page +
                 '&rows=' +
@@ -80,14 +80,45 @@ export default {
                 '&whereHas=' +
                 (this.whereHas || '');
 
-            fetch(url).then((res) => {
-                res.json().then((ddd) => {
-                    this.next_page_url = ddd.next_page_url;
-                    this.prev_page_url = ddd.prev_page_url;
-                    this.current_page = ddd.current_page;
-                    this.data = ddd.data;
-                });
-            });
+            try {
+                const res = await fetch(url);
+                const ddd = await res.json();
+                this.next_page_url = ddd.next_page_url;
+                this.current_page = ddd.current_page;
+                if (append) {
+                    const existingIds = new Set(this.data.map((r) => r.id));
+                    const newRows = (ddd.data || []).filter((r) => !existingIds.has(r.id));
+                    this.data = [...this.data, ...newRows];
+                } else {
+                    this.data = ddd.data || [];
+                }
+            } finally {
+                this.isLoading = false;
+            }
+        },
+
+        loadMore() {
+            if (!this.isLoading && this.next_page_url) {
+                this.getData(this.current_page + 1, true);
+            }
+        },
+
+        setupObserver() {
+            if (this.observer) {
+                this.observer.disconnect();
+            }
+            const sentinel = this.$refs.scrollSentinel;
+            if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+
+            this.observer = new IntersectionObserver(
+                (entries) => {
+                    if (entries[0] && entries[0].isIntersecting) {
+                        this.loadMore();
+                    }
+                },
+                { rootMargin: '200px 0px' }
+            );
+            this.observer.observe(sentinel);
         },
 
         changeOrder(order, elm) {
@@ -98,7 +129,7 @@ export default {
             }
 
             this.search.order = order;
-            this.getData();
+            this.getData(1, false);
         },
 
         setValue(row, val) {
@@ -116,7 +147,7 @@ export default {
                 onSuccess: () => {
                     this.isForm = this.form.id == null ? true : false;
                     this.reset();
-                    this.getData();
+                    this.getData(1, false);
                 },
             });
         },
@@ -144,7 +175,7 @@ export default {
                         preserveScroll: true,
                         onFinish: () => {
                             this.reset();
-                            this.getData();
+                            this.getData(1, false);
                         },
                     });
                 }
@@ -212,12 +243,19 @@ export default {
         this.where = this.crud.where || '';
         this.whereHas = this.crud.whereHas || '';
         this.setItems();
-        this.getData();
+        this.getData(1, false);
     },
 
     mounted() {
         if (this.crud.buttons !== undefined && this.crud.buttons != null && this.crud.buttons !== '') {
             this.buttons = this.crud.buttons;
+        }
+        this.setupObserver();
+    },
+
+    beforeUnmount() {
+        if (this.observer) {
+            this.observer.disconnect();
         }
     },
 };
@@ -229,7 +267,12 @@ export default {
             <!-- Header -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
                 <div>
-                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900">{{ title }}</h1>
+                    <div class="flex items-center gap-2.5">
+                        <h1 class="text-xl sm:text-2xl font-bold text-slate-900">{{ title }}</h1>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                            {{ myData.length }} loaded
+                        </span>
+                    </div>
                     <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Create, search, update, and manage records.</p>
                 </div>
 
@@ -351,21 +394,6 @@ export default {
             <search class="mt-5 flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
                 <div class="flex items-center gap-2">
                     <select
-                        name="rows"
-                        id="rows"
-                        v-model="search.rows"
-                        @change="getData(1)"
-                        aria-label="Rows per page"
-                        class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                    >
-                        <option value="1">1</option>
-                        <option value="10">10</option>
-                        <option value="25">25</option>
-                        <option value="50">50</option>
-                        <option value="100">100</option>
-                    </select>
-
-                    <select
                         name="kuthe"
                         id="kuthe"
                         v-model="search.kuthe"
@@ -399,14 +427,14 @@ export default {
                             id="shodha"
                             type="search"
                             v-model="search.shodha"
-                            @keyup.enter="getData(1)"
+                            @keyup.enter="getData(1, false)"
                             placeholder="Search records..."
                             class="w-full rounded-xl border border-slate-300 bg-slate-50 pl-9 pr-3 py-2 text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                         />
                     </div>
                     <button
                         type="button"
-                        @click="getData(1)"
+                        @click="getData(1, false)"
                         class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors shrink-0"
                     >
                         Search
@@ -501,7 +529,7 @@ export default {
                             </td>
                         </tr>
 
-                        <tr v-if="!myData || myData.length === 0">
+                        <tr v-if="!isLoading && (!myData || myData.length === 0)">
                             <td :colspan="crud.table.length + 1" class="px-4 py-10 text-center text-sm text-slate-400">
                                 No records found.
                             </td>
@@ -510,31 +538,18 @@ export default {
                 </table>
             </div>
 
-            <!-- Pagination -->
-            <div class="mt-4 flex items-center justify-between">
-                <button
-                    type="button"
-                    @click="getData(current_page - 1)"
-                    :disabled="prev_page_url == null"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors"
-                    :class="prev_page_url == null ? 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'"
-                >
-                    <ChevronLeftIcon class="w-4 h-4" />
-                    <span>Previous</span>
-                </button>
-
-                <span class="text-xs font-medium text-slate-500">Page {{ current_page }}</span>
-
-                <button
-                    type="button"
-                    @click="getData(current_page + 1)"
-                    :disabled="next_page_url == null"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors"
-                    :class="next_page_url == null ? 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'"
-                >
-                    <span>Next</span>
-                    <ChevronRightIcon class="w-4 h-4" />
-                </button>
+            <!-- Infinite Scroll Sentinel & Status -->
+            <div ref="scrollSentinel" class="mt-4 py-3 flex items-center justify-center">
+                <div v-if="isLoading" class="inline-flex items-center gap-2 text-xs font-semibold text-indigo-600">
+                    <span class="w-4 h-4 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin"></span>
+                    <span>Loading more records...</span>
+                </div>
+                <span v-else-if="next_page_url" class="text-xs text-slate-400">
+                    Scroll down to load more
+                </span>
+                <span v-else-if="myData.length > 0" class="text-xs text-slate-400">
+                    Showing all {{ myData.length }} records
+                </span>
             </div>
         </section>
     </div>
