@@ -1,151 +1,278 @@
 <script>
 import Administrator from '@/Layouts/Administrator.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import {
+    BriefcaseIcon,
+    PlusIcon,
+    XMarkIcon,
+    PencilSquareIcon,
+    TrashIcon,
+    MagnifyingGlassIcon
+} from '@heroicons/vue/24/outline';
 
 export default {
+    components: {
+        Administrator,
+        Head,
+        Link,
+        BriefcaseIcon,
+        PlusIcon,
+        XMarkIcon,
+        PencilSquareIcon,
+        TrashIcon,
+        MagnifyingGlassIcon,
+    },
 
     props: {
         errors: Object,
-        designations: Object,
+        designations: Array,
     },
 
-    data: function () {
+    data() {
         return {
             isForm: false,
+            searchQuery: '',
             form: useForm({
                 id: null,
-                designation: null,
+                designation: '',
             }),
         };
     },
 
-    methods: {
+    computed: {
+        filteredDesignations() {
+            const list = Array.isArray(this.designations) ? this.designations : [];
+            const q = this.searchQuery.trim().toLowerCase();
+            if (!q) return list;
+            return list.filter((d) =>
+                String(d.designation || '').toLowerCase().includes(q)
+            );
+        },
+    },
 
-        save(){
+    methods: {
+        toggleForm() {
+            if (this.isForm) {
+                this.closeForm();
+            } else {
+                this.form.reset();
+                this.form.clearErrors();
+                this.form.id = null;
+                this.isForm = true;
+                this.$nextTick(() => {
+                    const input = document.getElementById('designation-name');
+                    if (input) input.focus();
+                });
+            }
+        },
+
+        closeForm() {
+            this.isForm = false;
+            this.form.reset();
+            this.form.clearErrors();
+            this.form.id = null;
+        },
+
+        save() {
+            const isEditing = this.form.id != null;
             this.form.post('/school_bootstrap/save_designation', {
-                onSuccess: data => {
-                    if(this.form.id != null){
+                preserveScroll: true,
+                onSuccess: () => {
+                    if (isEditing) {
                         this.isForm = false;
                     }
                     this.form.reset();
+                    this.form.id = null;
+                },
+            });
+        },
+
+        editRow(designation) {
+            this.form.clearErrors();
+            this.form.id = designation.id;
+            this.form.designation = designation.designation;
+            this.isForm = true;
+            this.$nextTick(() => {
+                const input = document.getElementById('designation-name');
+                if (input) {
+                    input.focus();
+                    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
             });
         },
 
-        editRow(designation){
-            this.form.id = designation.id;
-            this.form.designation = designation.designation;
-            this.isForm = true;
-        },
-
-        deleteRow(designation){
-
+        deleteRow(designation) {
             this.$swal.fire({
-                title: "Warning",
-                text: "Do you want to delete this Designation?",
+                title: 'Delete Designation?',
+                text: `Are you sure you want to delete "${designation.designation}"?`,
+                icon: 'warning',
                 showCancelButton: true,
-                showConfirmButton: true,
-                cancelButtonText: 'No',
-                confirmButtonText: 'Yes',
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                cancelButtonText: 'Cancel',
+                confirmButtonText: 'Yes, Delete',
             }).then((e) => {
-                if(e.isConfirmed){
-
+                if (e.isConfirmed) {
                     this.form.id = designation.id;
                     this.form.designation = designation.designation;
 
                     this.form.post('/school_bootstrap/delete_designation', {
-                        onSuccess: data => {
+                        preserveScroll: true,
+                        onSuccess: () => {
                             this.form.reset();
-                        }
+                            this.form.id = null;
+                        },
                     });
-
                 }
             });
-
         },
-
     },
-
-    mounted: function() {
-    },
-
-    components: { Administrator, Head, Link }
-}
+};
 </script>
 
 <template>
-
-    <Head title="Designation" />
+    <Head title="Designation Manager" />
 
     <Administrator>
+        <div class="max-w-7xl mx-auto space-y-6">
 
-        <div class="box">
+            <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                <!-- Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Designation Manager</h1>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                                {{ designations?.length || 0 }}
+                            </span>
+                        </div>
+                        <p class="text-sm text-slate-500 mt-0.5">Define staff roles and job titles used across your school.</p>
+                    </div>
 
-            <div class="w-full">
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                        <search v-if="designations && designations.length > 0" class="relative">
+                            <MagnifyingGlassIcon class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                                v-model="searchQuery"
+                                type="search"
+                                placeholder="Search designations..."
+                                aria-label="Search designations"
+                                class="w-full sm:w-56 pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                            />
+                        </search>
 
-                <div class="mb-6 flex items-center">
-                    <h2 class="text-2xl font-bold w-full">Designation Manager</h2>
-                    <div class="w-80">
-                        <button class="btn float-right" :class="isForm ? 'btn-red' : 'btn-orange'" @click="isForm = !isForm;">
-                            <span class="inline-block mr-3"> {{ isForm ? 'X' : '+' }} </span>
+                        <button
+                            type="button"
+                            @click="toggleForm"
+                            :aria-expanded="isForm"
+                            aria-controls="designationForm"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-colors whitespace-nowrap"
+                            :class="isForm ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-indigo-600 text-white hover:bg-indigo-700'"
+                        >
+                            <XMarkIcon v-if="isForm" class="w-4 h-4" />
+                            <PlusIcon v-else class="w-4 h-4" />
                             <span>{{ isForm ? 'Close Form' : 'Add Designation' }}</span>
                         </button>
                     </div>
                 </div>
 
-                <div v-if="isForm" class="form-box bg-white" id="branchForm">
+                <!-- Add / Edit Form -->
+                <div v-if="isForm" id="designationForm" class="mt-6 bg-slate-50/80 border border-slate-200 rounded-2xl p-5">
+                    <h2 id="designation-form-heading" class="text-base font-bold text-slate-900 mb-4">
+                        {{ form.id == null ? 'Add New Designation' : 'Update Designation' }}
+                    </h2>
 
-                    <div class="w-full mb-5">
-                        <h2 class="text-2xl font-bold uppercase py-6 text-left">Add Designation Here!</h2>
-                    </div>
-
-                    <div class="w-full mb-5">
-                        <div class="relative">
-                            <input type="text" id="floating_outlined" class="peer floating-inp" v-model="form.designation" placeholder="" />
-                            <label for="floating_outlined" class="floating-lbl">Designation Name</label>
+                    <form @submit.prevent="save" aria-labelledby="designation-form-heading" class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+                        <div class="flex-1">
+                            <label for="designation-name" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                Designation Name <span class="text-rose-500" aria-hidden="true">*</span>
+                            </label>
+                            <input
+                                id="designation-name"
+                                name="designation"
+                                type="text"
+                                v-model="form.designation"
+                                required
+                                :aria-invalid="Boolean(form.errors.designation || errors?.designation)"
+                                aria-describedby="designation-name-error"
+                                placeholder="e.g. Senior Teacher, Vice Principal"
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                            />
+                            <p v-if="form.errors.designation || errors?.designation" id="designation-name-error" class="mt-1 text-xs text-rose-600" role="alert">
+                                {{ form.errors.designation || errors.designation }}
+                            </p>
                         </div>
-                        <span v-if="errors" class="text-sm text-red-500">{{ errors.designation }}</span>
-                    </div>
 
-                    <div class="w-full">
-                        <button :disabled="form.processing" @click="save()" class="btn btn-purple disabled:btn-red">
-                            {{ form.id == null ? 'Add Designation' : 'Update Designation' }}
-                        </button>
-                    </div>
-
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button
+                                type="button"
+                                @click="closeForm"
+                                class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="form.processing"
+                                class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 shadow-sm transition-colors whitespace-nowrap"
+                            >
+                                {{ form.processing ? 'Saving...' : (form.id == null ? 'Add Designation' : 'Update Designation') }}
+                            </button>
+                        </div>
+                    </form>
                 </div>
 
-                <hr class="">
-
-                <div v-for="designation in designations" :key="designation.id" class="w-full p-6 odd:bg-gray-200 border rounded-md shadow-sm">
-
-                    <div  class="flex space-x-10 items-center">
-                        <div class="w-full">
-                            <h1 class="text-xl font-bold">{{designation.designation}}</h1>
+                <!-- Designations Grid -->
+                <div v-if="filteredDesignations.length > 0" class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <div
+                        v-for="designation in filteredDesignations"
+                        :key="designation.id"
+                        class="group flex items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 bg-white hover:border-indigo-200 hover:shadow-sm transition-all duration-150"
+                    >
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+                                <BriefcaseIcon class="w-4 h-4" />
+                            </div>
+                            <h3 class="text-sm font-semibold text-slate-800 truncate">
+                                {{ designation.designation }}
+                            </h3>
                         </div>
-                        <div class="w-80 text-right">
 
-                            <button @click="editRow(designation)" class="btn btn-orange px-2 mr-1">
-                                <svg class="w-4 h-4 stroke-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 21 21">
-                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M7.418 17.861 1 20l2.139-6.418m4.279 4.279 10.7-10.7a3.027 3.027 0 0 0-2.14-5.165c-.802 0-1.571.319-2.139.886l-10.7 10.7m4.279 4.279-4.279-4.279m2.139 2.14 7.844-7.844m-1.426-2.853 4.279 4.279"/>
-                                </svg>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button
+                                type="button"
+                                @click="editRow(designation)"
+                                title="Edit Designation"
+                                aria-label="Edit Designation"
+                                class="p-2 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+                            >
+                                <PencilSquareIcon class="w-4 h-4" />
                             </button>
-
-                            <button @click="deleteRow(designation)" class="btn btn-red px-2">
-                                <svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 20">
-                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M1 5h16M7 8v8m4-8v8M7 1h4a1 1 0 0 1 1 1v3H6V2a1 1 0 0 1 1-1ZM3 5h12v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5Z"/>
-                                </svg>
+                            <button
+                                type="button"
+                                @click="deleteRow(designation)"
+                                title="Delete Designation"
+                                aria-label="Delete Designation"
+                                class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                            >
+                                <TrashIcon class="w-4 h-4" />
                             </button>
                         </div>
-                        
                     </div>
-
                 </div>
 
-            </div>
+                <!-- Empty State -->
+                <div v-else class="mt-6 text-center py-12 px-4 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50">
+                    <BriefcaseIcon class="w-10 h-10 text-slate-300 mx-auto mb-3" />
+                    <h3 class="text-sm font-semibold text-slate-700">
+                        {{ searchQuery ? 'No matching designations found' : 'No designations added yet' }}
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-1">
+                        {{ searchQuery ? 'Try a different search keyword.' : 'Click "Add Designation" above to create your first staff title.' }}
+                    </p>
+                </div>
+            </section>
 
         </div>
-
     </Administrator>
-
 </template>
