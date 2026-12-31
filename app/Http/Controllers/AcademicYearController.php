@@ -74,11 +74,39 @@ class AcademicYearController extends Controller
 
     public function fetch_calendars($academic_year_id){
         $branch_id = Auth::user()->branch_id;
-        return Calendar::where('branch_id', $branch_id)
+        $calendars = Calendar::where('branch_id', $branch_id)
             ->where('academic_year_id', $academic_year_id)
-            ->withCount(['weekoffs', 'holidays', 'halfdays'])
+            ->with('events:id,calendar_id,on_date,type')
             ->orderBy('id', 'asc')
             ->get();
+
+        // Compute priority-resolved effective counts (Holiday > Weekoff > Halfday)
+        $priority = ['Holiday' => 3, 'Weekoff' => 2, 'Halfday' => 1];
+
+        return $calendars->map(function ($cal) use ($priority) {
+            $effectiveByDate = [];
+            foreach ($cal->events as $ev) {
+                $d = $ev->on_date;
+                $rank = $priority[$ev->type] ?? 0;
+                if (!isset($effectiveByDate[$d]) || $rank > $effectiveByDate[$d]['rank']) {
+                    $effectiveByDate[$d] = ['type' => $ev->type, 'rank' => $rank];
+                }
+            }
+
+            $counts = ['Holiday' => 0, 'Weekoff' => 0, 'Halfday' => 0];
+            foreach ($effectiveByDate as $entry) {
+                if (isset($counts[$entry['type']])) {
+                    $counts[$entry['type']]++;
+                }
+            }
+
+            $cal->setAttribute('holidays_count', $counts['Holiday']);
+            $cal->setAttribute('weekoffs_count', $counts['Weekoff']);
+            $cal->setAttribute('halfdays_count', $counts['Halfday']);
+            $cal->unsetRelation('events');
+
+            return $cal;
+        });
     }
 
     public function save_calendar(Request $request){

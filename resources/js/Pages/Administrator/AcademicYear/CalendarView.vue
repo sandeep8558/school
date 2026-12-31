@@ -118,13 +118,21 @@ export default {
                     cells.push({ key: `empty-${i}`, empty: true });
                 } else {
                     const dateStr = `${this.viewYear}-${String(this.viewMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                    const dateEvents = this.eventsByDate[dateStr] || [];
+                    const primaryEvent = this.resolvePrimaryEvent(dateEvents);
+                    const overriddenEvents = primaryEvent
+                        ? dateEvents.filter((e) => e.id !== primaryEvent.id)
+                        : [];
+
                     cells.push({
                         key: dateStr,
                         empty: false,
                         dayNum,
                         dateStr,
                         isToday: dateStr === this.todayStr,
-                        events: this.eventsByDate[dateStr] || [],
+                        events: dateEvents,
+                        primaryEvent,
+                        overriddenEvents,
                     });
                 }
             }
@@ -136,16 +144,41 @@ export default {
             return this.eventsByDate[this.activeDateModal] || [];
         },
 
+        activeDatePrimaryEvent() {
+            return this.resolvePrimaryEvent(this.activeDateEvents);
+        },
+
+        activeDateOverriddenEvents() {
+            if (!this.activeDatePrimaryEvent) return [];
+            return this.activeDateEvents.filter((e) => e.id !== this.activeDatePrimaryEvent.id);
+        },
+
         eventCounts() {
             let weekoffs = 0;
             let holidays = 0;
             let halfdays = 0;
-            this.localEvents.forEach((e) => {
-                if (e.type === 'Weekoff') weekoffs++;
-                else if (e.type === 'Holiday') holidays++;
-                else if (e.type === 'Halfday') halfdays++;
+
+            Object.values(this.eventsByDate).forEach((dateEvents) => {
+                const primary = this.resolvePrimaryEvent(dateEvents);
+                if (!primary) return;
+                if (primary.type === 'Holiday') holidays++;
+                else if (primary.type === 'Weekoff') weekoffs++;
+                else if (primary.type === 'Halfday') halfdays++;
             });
-            return { weekoffs, holidays, halfdays };
+
+            let totalDays = 0;
+            const ay = this.calendar?.academic_year;
+            if (ay && ay.from && ay.to) {
+                const from = new Date(ay.from + 'T00:00:00');
+                const to = new Date(ay.to + 'T00:00:00');
+                if (to >= from) {
+                    totalDays = Math.round((to - from) / (1000 * 60 * 60 * 24)) + 1;
+                }
+            }
+
+            const workingDays = totalDays > 0 ? Math.max(0, totalDays - holidays - weekoffs) : null;
+
+            return { weekoffs, holidays, halfdays, workingDays };
         },
     },
 
@@ -358,6 +391,15 @@ export default {
             if (!dateStr) return '';
             const d = new Date(dateStr + 'T00:00:00');
             return d.toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+        },
+
+        resolvePrimaryEvent(dateEvents) {
+            if (!dateEvents || dateEvents.length === 0) return null;
+            const priority = { Holiday: 3, Weekoff: 2, Halfday: 1 };
+            return dateEvents.reduce((best, ev) => {
+                if (!best) return ev;
+                return (priority[ev.type] || 0) > (priority[best.type] || 0) ? ev : best;
+            }, null);
         },
 
         eventPillClass(type) {
@@ -582,6 +624,9 @@ export default {
                     </div>
 
                     <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                        <span v-if="eventCounts.workingDays !== null" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                            Working Days: {{ eventCounts.workingDays }}
+                        </span>
                         <span class="inline-flex items-center gap-1.5 text-slate-600">
                             <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Weekoff ({{ eventCounts.weekoffs }})
                         </span>
@@ -618,24 +663,31 @@ export default {
                             ]"
                         >
                             <template v-if="!cell.empty">
-                                <div class="flex items-center justify-between">
+                                <div class="flex items-center justify-between gap-1">
                                     <span
                                         class="inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold"
                                         :class="cell.isToday ? 'bg-indigo-600 text-white' : 'text-slate-700'"
                                     >
                                         {{ cell.dayNum }}
                                     </span>
+
+                                    <!-- Subtle indicator if a lower-priority event is preserved underneath -->
+                                    <span
+                                        v-if="cell.overriddenEvents.length > 0"
+                                        :title="'Underlying schedule preserved: ' + cell.overriddenEvents.map(e => e.type).join(', ')"
+                                        class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-slate-100 text-slate-500 border border-slate-200"
+                                    >
+                                        {{ cell.overriddenEvents[0].type === 'Weekoff' ? 'WO' : 'HD' }}
+                                    </span>
                                 </div>
 
-                                <div class="mt-1.5 space-y-1">
+                                <div v-if="cell.primaryEvent" class="mt-1.5">
                                     <div
-                                        v-for="ev in cell.events"
-                                        :key="ev.id"
-                                        class="px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold border truncate"
-                                        :class="eventPillClass(ev.type)"
-                                        :title="ev.type + ': ' + ev.note"
+                                        class="px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-semibold border truncate"
+                                        :class="eventPillClass(cell.primaryEvent.type)"
+                                        :title="cell.primaryEvent.type + ': ' + cell.primaryEvent.note"
                                     >
-                                        {{ ev.note || ev.type }}
+                                        {{ cell.primaryEvent.note || cell.primaryEvent.type }}
                                     </div>
                                 </div>
                             </template>
@@ -665,6 +717,24 @@ export default {
                 </div>
 
                 <div class="p-5 space-y-4">
+                    <!-- Effective Priority Status Banner -->
+                    <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-slate-500 font-medium">Effective Day Status:</span>
+                        <span
+                            v-if="activeDatePrimaryEvent"
+                            class="px-2.5 py-0.5 rounded-full font-bold border"
+                            :class="eventPillClass(activeDatePrimaryEvent.type)"
+                        >
+                            {{ activeDatePrimaryEvent.type }} — {{ activeDatePrimaryEvent.note }}
+                        </span>
+                        <span v-else class="px-2.5 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            Working Day
+                        </span>
+                        <p v-if="activeDateOverriddenEvents.length > 0" class="w-full text-[11px] text-slate-400">
+                            Underlying {{ activeDateOverriddenEvents.map(e => e.type).join(' & ') }} is preserved and will automatically restore if the higher-priority event is removed.
+                        </p>
+                    </div>
+
                     <div class="grid grid-cols-2 gap-3">
                         <button
                             type="button"
