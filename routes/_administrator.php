@@ -108,6 +108,7 @@ Route::middleware(['auth','verified','administrator'])->group(function () {
     Route::get('/academic_year/holiday', [App\Http\Controllers\AcademicYearController::class, 'holiday']);
     Route::get('/academic_year/halfday', [App\Http\Controllers\AcademicYearController::class, 'halfday']);
     Route::get('/academic_year/calendar', [App\Http\Controllers\AcademicYearController::class, 'calendar']);
+    Route::get('/academic_year/calendar/{calendar_id}', [App\Http\Controllers\AcademicYearController::class, 'calendar_view']);
 
     /* Academic Year API Calls */
     Route::get('/academic_year/fetch/weekoff/{academic_year_id}/{grade_id}', [App\Http\Controllers\AcademicYearController::class, 'fetch_weekoff']);

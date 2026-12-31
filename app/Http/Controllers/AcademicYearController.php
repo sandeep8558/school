@@ -61,6 +61,13 @@ class AcademicYearController extends Controller
         return Inertia::render('Administrator/AcademicYear/Calendar', compact('academic_years'));
     }
 
+    /* Dedicated Calendar Detail Page */
+    public function calendar_view($calendar_id){
+        $calendar = Calendar::with('academic_year')->findOrFail($calendar_id);
+        $events = CalendarEvent::where('calendar_id', $calendar->id)->orderBy('on_date', 'asc')->get();
+        return Inertia::render('Administrator/AcademicYear/CalendarView', compact('calendar', 'events'));
+    }
+
     /* =========================================================================
        Role-Based Calendars & Events API
        ========================================================================= */
