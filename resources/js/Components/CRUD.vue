@@ -269,7 +269,16 @@ export default {
             this.form.id = item.id;
             this.crud.table.forEach((data) => {
                 if (data.isForm) {
-                    this.form[data.field] = item[data.field];
+                    let val = item[data.field];
+                    if ((val === undefined || val === null) && data.field.endsWith('_id')) {
+                        const relName = data.field.slice(0, -3);
+                        if (item[relName] && item[relName].id !== undefined) {
+                            val = item[relName].id;
+                        } else if (data.field === 'section_id' && item.grade && item.grade.section_id !== undefined) {
+                            val = item.grade.section_id;
+                        }
+                    }
+                    this.form[data.field] = val;
                 }
             });
         },

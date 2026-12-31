@@ -91,7 +91,7 @@ export default {
         },
 
         async handleEdit(row) {
-            const sectionId = row.section?.id || row.section_id;
+            const sectionId = row.section?.id || row.section_id || row.grade?.section_id;
             const gradeId = row.grade?.id || row.grade_id;
             const groupId = row.subject_group?.id || row.subject_group_id;
             await Promise.all([
