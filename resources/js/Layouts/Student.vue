@@ -6,59 +6,14 @@ import {
     DocumentPlusIcon,
     DocumentTextIcon,
     Cog6ToothIcon,
-    ArrowLeftOnRectangleIcon
+    ArrowLeftOnRectangleIcon,
+    Bars3Icon,
+    XMarkIcon,
+    BuildingOffice2Icon,
+    ChevronUpDownIcon
 } from '@heroicons/vue/24/outline';
 
-
 export default {
-    props: {
-    },
-
-    data: function () {
-        return {
-            isSidebar: true,
-            ughadZap : {
-                schoolBootstrap : false,
-            },
-            isBranchSelect: false,
-            form: useForm({
-                branch_id: null,
-            }),
-        };
-    },
-
-    methods: {
-        
-        sidebarOC() {
-            this.isSidebar = !this.isSidebar;
-        },
-
-        ughadZapKar(what, val){
-
-            for (const [key, value] of Object.entries(this.ughadZap)) {
-                this.ughadZap[key] = false;
-            }
-
-            switch(what){
-                case "schoolBootstrap" : this.ughadZap.schoolBootstrap = val; break;
-            }
-            
-        },
-
-        branchChange(e){
-            this.form.post('/user_manager/branch/update', {
-                onSuccess: data => {
-                    this.isBranchSelect = false;
-                    location.reload();
-                }
-            });
-        }
-    },
-
-    mounted: function() {
-        this.form.branch_id = this.$page.props.gbranch ? this.$page.props.gbranch.id : null;
-    },
-
     components: {
         Head,
         Link,
@@ -67,146 +22,219 @@ export default {
         DocumentPlusIcon,
         DocumentTextIcon,
         Cog6ToothIcon,
-        ArrowLeftOnRectangleIcon
-    }
-}
+        ArrowLeftOnRectangleIcon,
+        Bars3Icon,
+        XMarkIcon,
+        BuildingOffice2Icon,
+        ChevronUpDownIcon
+    },
 
+    data() {
+        return {
+            desktopSidebarOpen: true,
+            mobileSidebarOpen: false,
+            isBranchSelect: false,
+            form: useForm({
+                branch_id: null,
+            }),
+            navItems: [
+                { label: 'Dashboard', href: '/dashboard_student', icon: 'Squares2X2Icon' },
+                { label: 'Admission', href: '/admission', icon: 'DocumentPlusIcon' },
+                { label: 'My Applications', href: '/admission/my_applications', icon: 'DocumentTextIcon' },
+                { label: 'Settings', href: '/settings', icon: 'Cog6ToothIcon' },
+            ],
+        };
+    },
+
+    methods: {
+        toggleSidebar() {
+            if (window.innerWidth < 1024) {
+                this.mobileSidebarOpen = !this.mobileSidebarOpen;
+            } else {
+                this.desktopSidebarOpen = !this.desktopSidebarOpen;
+            }
+        },
+
+        closeMobileSidebar() {
+            this.mobileSidebarOpen = false;
+        },
+
+        branchChange() {
+            this.form.post('/user_manager/branch/update', {
+                onSuccess: () => {
+                    this.isBranchSelect = false;
+                    location.reload();
+                },
+            });
+        },
+
+        handleKeydown(event) {
+            if (event.key === 'Escape' && this.mobileSidebarOpen) {
+                this.closeMobileSidebar();
+            }
+        },
+    },
+
+    mounted() {
+        this.form.branch_id = this.$page.props.gbranch ? this.$page.props.gbranch.id : null;
+        window.addEventListener('keydown', this.handleKeydown);
+    },
+
+    beforeUnmount() {
+        window.removeEventListener('keydown', this.handleKeydown);
+    },
+};
 </script>
 
 <template>
+    <div class="flex h-[100dvh] bg-slate-100 text-slate-800 overflow-hidden select-none">
 
-    <main class="select-none">
-        <div class="flex bg-gray-300 h-screen">
-            
-            <!-- Left Section -->
-            <div class="bg-gradient-to-r from-black to-purple-950 min-w-[360px] py-2 lg:py-12 pl-2 lg:pl-12" :class="isSidebar ? 'hidden lg:block' : 'block lg:hidden'">
-                <div class="bg-gradient-to-r from-purple-950 to-purple-800 h-full shadow-md rounded-l-lg overflow-y-auto scrollbar-thin scrollbar-thumb-purple-950 scrollbar-track-transparent">
+        <!-- Mobile Backdrop -->
+        <transition
+            enter-active-class="transition-opacity duration-200 ease-out"
+            enter-from-class="opacity-0"
+            enter-to-class="opacity-100"
+            leave-active-class="transition-opacity duration-150 ease-in"
+            leave-from-class="opacity-100"
+            leave-to-class="opacity-0"
+        >
+            <div
+                v-if="mobileSidebarOpen"
+                @click="closeMobileSidebar"
+                class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm lg:hidden"
+                aria-hidden="true"
+            ></div>
+        </transition>
 
-                    <div class="flex px-5 py-6 items-center space-x-3 sticky top-0 bg-gradient-to-r from-purple-950 to-purple-800">
-                        <div class="w-16 h-16 rounded-full overflow-hidden">
-                            <img src="/user.jpg" alt="Sandeep Rathod">
-                        </div>
-                        <div class="">
-                            <h1 class="text-white"></h1>
-                            <h2 class="text-white text-sm font-extrabold"><i>Hi,</i> {{ $page.props.auth.user.name }}</h2>
-                            <hr>
-                            <p class="text-gray-300 text-xs">Student</p>
-                        </div>
+        <!-- Left Navigation Sidebar -->
+        <aside
+            aria-label="Student Navigation"
+            :class="[
+                'fixed inset-y-0 left-0 z-50 flex flex-col w-[276px] shrink-0 bg-gradient-to-b from-slate-950 via-[#15122b] to-slate-950 text-slate-200 border-r border-white/10 shadow-2xl transition-all duration-300 ease-in-out lg:static lg:shadow-none',
+                mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+                desktopSidebarOpen ? 'lg:w-[276px]' : 'lg:w-0 lg:overflow-hidden lg:border-r-0'
+            ]"
+        >
+            <!-- User Header -->
+            <div class="flex items-center justify-between gap-3 px-4 pt-5 pb-4 border-b border-white/10 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="relative shrink-0">
+                        <img
+                            src="/user.jpg"
+                            :alt="$page.props.auth.user.name"
+                            class="w-11 h-11 rounded-full object-cover ring-2 ring-indigo-500/70 shadow-md"
+                        />
+                        <span class="absolute bottom-0 right-0 block w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-slate-950"></span>
                     </div>
-
-                    <!-- <div class="px-4">
-                        <hr>
-                    </div> -->
-
-                    <!-- Side Navigation -->
-                    <div class=" px-4">
-                        <ul class="nav-ul">
-
-                            <li class="nav-li">
-                                <Link href="/dashboard_student" class="nav-link" :class="{'active': $page.url === '/dashboard_student'}">
-                                    <Squares2X2Icon class="w-6 h-6 inline-block mr-2" />
-                                    Dashboard
-                                </Link>
-                            </li>
-
-                            <!-- Bootstart Menu -->
-                            <!-- <li class="nav-li">
-                                <a href="#" class="nav-link" :class="ughadZap.schoolBootstrap || $page.url.startsWith('/school_bootstrap') ? 'active' : ''" @click="ughadZapKar('schoolBootstrap', !ughadZap.schoolBootstrap)">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" class="w-6 h-6 inline-block mr-2">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" />
-                                    </svg>
-                                    <span class="">School Bootstrap</span>
-                                    <span class="float-right">&#128899;</span>
-                                </a>
-                                <ul class="nav-sec-ul" v-if="ughadZap.schoolBootstrap || $page.url.startsWith('/school_bootstrap')">
-                                    <li>
-                                        <Link class="nav-sec-link" :class="{'active': $page.url === '/school_bootstrap/school_profile'}" href="/school_bootstrap/school_profile">School Profile</Link>
-                                    </li>
-                                    <li>
-                                        <Link class="nav-sec-link" :class="{'active': $page.url === '/school_bootstrap/designation'}" href="/school_bootstrap/designation">Designation</Link>
-                                    </li>
-                                </ul>
-                            </li> -->
-
-
-                            <li class="cursor-pointer select-none">
-                                <Link href="/admission" class="nav-link" :class="{'active': $page.url === '/admission'}">
-                                    <DocumentPlusIcon class="w-6 h-6 inline-block mr-2" />
-                                    Admission
-                                </Link>
-                            </li>
-
-
-                            <li class="cursor-pointer select-none">
-                                <Link href="/admission/my_applications" class="nav-link" :class="{'active': $page.url === '/admission/my_applications'}">
-                                    <DocumentTextIcon class="w-6 h-6 inline-block mr-2" />
-                                    My Applications
-                                </Link>
-                            </li>
-
-
-                            <li class="cursor-pointer select-none">
-                                <Link href="/settings" class="nav-link" :class="{'active': $page.url === '/settings'}">
-                                    <Cog6ToothIcon class="w-6 h-6 inline-block mr-2" />
-                                    Settings
-                                </Link>
-                            </li>
-
-
-                            <li class="cursor-pointer select-none">
-                                <Link href="/logout" method="post" as="button" class="nav-link w-full text-left" :class="{'active': $page.url === '/logout'}">
-                                    <ArrowLeftOnRectangleIcon class="w-6 h-6 inline-block mr-2" />
-                                    Logout
-                                </Link>
-                            </li>
-                            
-
-                        </ul>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-white truncate">
+                            {{ $page.props.auth.user.name }}
+                        </p>
+                        <span class="inline-flex items-center mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-400/20">
+                            Student
+                        </span>
                     </div>
-
                 </div>
+
+                <button
+                    type="button"
+                    @click="closeMobileSidebar"
+                    aria-label="Close navigation menu"
+                    class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                >
+                    <XMarkIcon class="w-5 h-5" />
+                </button>
             </div>
 
-            <!-- Right Section -->
-            <div class="w-full py-2 lg:py-12 pr-2 lg:pr-12" :class="isSidebar ? 'pl-2 lg:pl-0' : 'pl-0 lg:pl-12'">
-                <div class="bg-gray-50 shadow-md h-full rounded-r-lg overflow-auto scrollbar-thin scrollbar-thumb-gray-100 hover:scrollbar-thumb-gray-500 scrollbar-track-transparent" :class="isSidebar ? 'rounded-l-lg lg:rounded-l-none' : 'rounded-l-none lg:rounded-l-lg'">
+            <!-- Navigation Menu -->
+            <nav class="flex-1 overflow-y-auto sidebar-scroll px-3 py-4">
+                <p class="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                    Student Portal
+                </p>
+                <ul class="nav-ul">
+                    <li v-for="item in navItems" :key="item.href" class="nav-li">
+                        <Link
+                            :href="item.href"
+                            @click="closeMobileSidebar"
+                            class="nav-link group"
+                            :class="{ active: $page.url === item.href }"
+                        >
+                            <component
+                                :is="item.icon"
+                                class="w-5 h-5 shrink-0 transition-colors"
+                                :class="$page.url === item.href ? 'text-white' : 'text-slate-400 group-hover:text-indigo-300'"
+                            />
+                            <span class="truncate">{{ item.label }}</span>
+                        </Link>
+                    </li>
+                </ul>
+            </nav>
 
-                    <!-- Top navigation bar -->
-                    <div class="p-4 bg-gray-50 sticky top-0 z-50">
-                        <div class="shadow-md rounded-lg p-4 border flex space-x-3 items-center">
-                            <!-- Hamburger -->
-                            <div class="flex flex-col space-y-1 min-w-[24px] cursor-pointer select-none" @click="sidebarOC()">
-                                <div class="border-2 border-gray-500"></div>
-                                <div class="border-2 border-gray-500"></div>
-                                <div class="border-2 border-gray-500"></div>
-                            </div>
-
-                            <div class="font-extrabold text-lg uppercase select-none w-full">{{$page.props.settings.schoolName}}</div>
-
-                            <div class="w-auto whitespace-nowrap text-xs cursor-pointer">
-                                <span v-if="!isBranchSelect" @click="isBranchSelect = !isBranchSelect">
-                                    {{ $page.props.gbranch ? $page.props.gbranch.name : 'No Branch' }}
-                                </span>
-                                
-                                <select @change="branchChange($event)" v-if="isBranchSelect" class="py-1 text-xs" v-model="form.branch_id">
-                                    <option v-for="bra in $page.props.gbranches" :key="bra.id" :value="bra.id" :selected="bra.id == $page.props.gbranch.id">{{ bra.name }}</option>
-                                </select>
-                            </div>
-
-                        </div>
-                    </div>
-
-                    <div class="px-4 pb-4">
-                        <slot></slot>
-                    </div>
-                    
-
-                </div>
+            <!-- Pinned Footer -->
+            <div class="p-3 border-t border-white/10 shrink-0 bg-slate-950/50">
+                <Link
+                    href="/logout"
+                    method="post"
+                    as="button"
+                    class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium text-rose-300 hover:text-white hover:bg-rose-500/20 transition-all duration-150"
+                >
+                    <ArrowLeftOnRectangleIcon class="w-5 h-5 shrink-0" />
+                    <span>Logout</span>
+                </Link>
             </div>
+        </aside>
 
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+            <header class="sticky top-0 z-30 flex items-center justify-between gap-4 px-4 sm:px-6 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button
+                        type="button"
+                        @click="toggleSidebar"
+                        aria-label="Toggle navigation sidebar"
+                        class="p-2 rounded-xl text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition-colors"
+                    >
+                        <Bars3Icon class="w-5 h-5" />
+                    </button>
+
+                    <h1 class="font-bold text-base sm:text-lg tracking-tight text-slate-900 uppercase truncate">
+                        {{ $page.props.settings ? $page.props.settings.schoolName : 'School Manager' }}
+                    </h1>
+                </div>
+
+                <div class="shrink-0">
+                    <button
+                        v-if="!isBranchSelect"
+                        type="button"
+                        @click="isBranchSelect = true"
+                        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 transition-colors"
+                    >
+                        <BuildingOffice2Icon class="w-4 h-4 shrink-0" />
+                        <span class="max-w-[140px] sm:max-w-[200px] truncate">
+                            {{ $page.props.gbranch ? $page.props.gbranch.name : 'No Branch' }}
+                        </span>
+                        <ChevronUpDownIcon class="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                    </button>
+
+                    <select
+                        v-else
+                        @change="branchChange"
+                        @blur="isBranchSelect = false"
+                        v-model="form.branch_id"
+                        class="py-1.5 pl-3 pr-8 text-xs font-medium rounded-xl border-indigo-300 bg-white text-slate-800 focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
+                    >
+                        <option v-for="bra in $page.props.gbranches" :key="bra.id" :value="bra.id">
+                            {{ bra.name }}
+                        </option>
+                    </select>
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-y-auto p-4 sm:p-6">
+                <slot></slot>
+            </main>
         </div>
-    </main>
+    </div>
 
     <widget-container-modal />
-    
 </template>

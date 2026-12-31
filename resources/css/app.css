@@ -89,28 +89,82 @@
   /* Side Menubar Link */
 
   .nav-ul{
-    @apply flex flex-col space-y-2;
+    @apply flex flex-col space-y-1;
   }
 
   .nav-li{
-    @apply text-white cursor-pointer select-none;
+    @apply text-slate-300 cursor-pointer select-none;
   }
 
   .nav-link {
-    @apply hover:bg-gradient-to-r hover:from-orange-700 hover:to-orange-500 text-white py-4 px-5 rounded-md block;
+    @apply flex items-center gap-3 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/10 py-2.5 px-3 rounded-xl transition-all duration-150;
+  }
+
+  .nav-link.active {
+    @apply bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-950/50;
   }
 
   /* Second Level Navigation Classes */
   .nav-sec-ul {
-    @apply flex flex-col space-y-1 text-white mt-2 rounded-md bg-gradient-to-r from-purple-700 to-purple-500;
+    @apply flex flex-col space-y-0.5 text-slate-300 mt-1 ml-4 pl-3 border-l border-white/10;
   }
 
   .nav-sec-link {
-    @apply text-sm block px-14 py-2 rounded-md hover:bg-gradient-to-r hover:from-orange-700 hover:to-orange-500;
+    @apply flex items-center gap-2 text-[13px] font-medium text-slate-400 hover:text-white hover:bg-white/5 px-3 py-2 rounded-lg transition-colors duration-150;
+  }
+
+  .nav-sec-link.active {
+    @apply bg-white/10 text-white font-semibold;
   }
 
   .active {
-    @apply bg-gradient-to-r from-orange-700 to-orange-500;
+    @apply bg-gradient-to-r from-indigo-600 to-violet-600 text-white;
+  }
+
+  /* Sidebar Accordion & Scrollbar */
+  .sidebar-scroll {
+    --scrollbar-thumb: rgba(148, 163, 184, 0.35);
+    --scrollbar-track: transparent;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  @supports not (scrollbar-color: auto) {
+    .sidebar-scroll {
+      scrollbar-width: auto;
+    }
+    .sidebar-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 9999px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+  }
+
+  .sidebar-details > summary {
+    list-style: none;
+  }
+  .sidebar-details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .sidebar-details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+  }
+  .sidebar-details:not([open])::details-content {
+    block-size: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sidebar-details::details-content {
+      transition: block-size 0.25s ease-in-out, content-visibility 0.25s ease-in-out;
+      transition-behavior: allow-discrete;
+    }
   }
 
   /* Table Styles */
