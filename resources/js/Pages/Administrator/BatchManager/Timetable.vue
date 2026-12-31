@@ -97,7 +97,7 @@ export default {
     methods: {
         setDayVal(day) {
             return this.batchSelect.some((batch) =>
-                (batch.batch_timetables || []).some((btt) => btt.day === day)
+                (batch.timetable_data || batch.batch_timetables || []).some((btt) => btt.day === day)
             );
         },
 
@@ -137,11 +137,8 @@ export default {
 
         getTimetableSlot(batch_id, student_shift_plan_id, day) {
             const batch = this.batchSelect.find((b) => b.id == batch_id);
-            if (!batch || !batch.batch_timetables) return null;
-            const found = batch.batch_timetables.find(
-                (btt) => btt.student_shift_plan_id == student_shift_plan_id && btt.day === day
-            );
-            return found ? found.id : null;
+            const list = batch?.timetable_data || batch?.batch_timetables || [];
+            return list.find((btt) => btt.student_shift_plan_id == student_shift_plan_id && btt.day === day) || null;
         },
 
         setDefaultAcademicYear() {
@@ -397,12 +394,21 @@ export default {
                                         :key="ssp.id + '_' + day.short"
                                         class="py-3 px-3 text-center border-r last:border-r-0 border-slate-200/80"
                                     >
-                                        <span
-                                            v-if="getTimetableSlot(batch.id, ssp.id, day.short)"
-                                            class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70"
-                                        >
-                                            {{ ssp.slot }} #{{ getTimetableSlot(batch.id, ssp.id, day.short) }}
-                                        </span>
+                                        <template v-if="getTimetableSlot(batch.id, ssp.id, day.short)">
+                                            <div
+                                                v-for="slot in [getTimetableSlot(batch.id, ssp.id, day.short)]"
+                                                :key="slot.id"
+                                                class="inline-flex flex-col items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold border"
+                                                :class="slot.batch_teacher
+                                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200/70'
+                                                    : 'bg-slate-50 text-slate-600 border-slate-200/70'"
+                                            >
+                                                <span>{{ slot.batch_teacher?.subject_in_group?.subject?.name || ssp.slot }}</span>
+                                                <span v-if="slot.batch_teacher?.staff?.full_name" class="text-[10px] font-normal text-indigo-600/80">
+                                                    {{ slot.batch_teacher.staff.full_name }}
+                                                </span>
+                                            </div>
+                                        </template>
                                         <span v-else class="text-slate-300">—</span>
                                     </td>
                                 </tr>

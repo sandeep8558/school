@@ -55,4 +55,12 @@ class Batch extends Model
         return $this->hasOne(BatchTeacher::class)->where('role', 'Class teacher');
     }
 
+    public function timetable_data(){
+        return $this->hasMany(TimetableData::class);
+    }
+
+    public function batch_timetables(){
+        return $this->hasMany(TimetableData::class);
+    }
+
 }

@@ -23,6 +23,8 @@ use App\Models\BatchStudent;
 use App\Models\House;
 use App\Models\Language;
 use App\Models\Staff;
+use App\Models\Timetable;
+use App\Models\TimetableData;
 use DB;
 
 class BatchManagerController extends Controller
@@ -82,7 +84,7 @@ class BatchManagerController extends Controller
         $branch_id = Auth::user()->branch_id;
         
         $academic_years = AcademicYear::with('batches.grade', 'batches.division')
-        ->with('batches.student_shift.student_shift_plans', 'batches.batch_timetables.batch_timetable_data')
+        ->with('batches.student_shift.student_shift_plans', 'batches.timetable_data.batch_teacher.staff', 'batches.timetable_data.batch_teacher.subject_in_group.subject')
         ->with('batches.batch_teachers.staff', 'batches.batch_teachers.subject_in_group.subject')
         ->where('branch_id', $branch_id)
         ->orderBy('id', 'desc')
@@ -251,61 +253,69 @@ class BatchManagerController extends Controller
     /* Creating Timetable */
     public function create_timetable(Request $request){
 
-        /* Fetched all teachers of selected academic year */
-        /* Order by maximum lectures in desending order */
-        $teachers = $this->fetch_teachers($request);
+        /* Ensure a Timetable record exists for this academic year */
+        $timetable = Timetable::firstOrCreate(
+            ['academic_year_id' => $request->academic_year_id],
+            ['name' => 'Default Timetable']
+        );
 
         /* Fetched all batches for requested academic year which are needed to create timetable */
-        $batches = Batch::query();
-        $batches->where('academic_year_id', $request->academic_year_id);
+        $batches = Batch::with('student_shift.student_shift_plans', 'class_teacher')
+            ->where('academic_year_id', $request->academic_year_id);
+
+        if (!empty($request->grade_id)) {
+            $batches->where('grade_id', $request->grade_id);
+        }
+        if (!empty($request->batch_id)) {
+            $batches->where('id', $request->batch_id);
+        }
         $batches = $batches->get();
 
+        if ($request->delete_old) {
+            TimetableData::where('timetable_id', $timetable->id)
+                ->whereIn('batch_id', $batches->pluck('id'))
+                ->delete();
+        }
+
         /* Insert data without teacher */
-        foreach($batches as  $key=>$batch){
+        foreach($batches as $batch){
+            if (!$batch->student_shift) continue;
+            $firstLecturePlanId = $batch->student_shift->student_shift_plans
+                ->where('slot', 'Lecture')
+                ->sortBy('from')
+                ->first()?->id;
+
             foreach($batch->student_shift->student_shift_plans as $plan){
                 foreach($request->days as $day){
                     if($day['is']){
-
-                        $data = [
-                            'batch_teacher_id' => null,
-                            'student_shift_plan_id' => $plan->id,
-                            'day' => $day['short']
-                        ];
-
-                        if($batch->batch_timetables()->where('student_shift_plan_id', $plan->id)->where('day', $day['short'])->exists()){
-                            $batch->batch_timetables()->where('student_shift_plan_id', $plan->id)->where('day', $day['short'])->update($data);
-                        } else {
-                            $batch->batch_timetables()->create($data);
+                        $assignedTeacherId = null;
+                        if ($request->first_lecture && $plan->id == $firstLecturePlanId && $batch->class_teacher) {
+                            $assignedTeacherId = $batch->class_teacher->id;
                         }
 
+                        TimetableData::updateOrCreate(
+                            [
+                                'timetable_id' => $timetable->id,
+                                'batch_id' => $batch->id,
+                                'student_shift_plan_id' => $plan->id,
+                                'day' => $day['short'],
+                            ],
+                            [
+                                'batch_teacher_id' => $assignedTeacherId,
+                            ]
+                        );
                     }
                 }
             }
         }
 
-        /* Delete if day doesn't true */
+        /* Delete if day is not selected */
         foreach($request->days as $day){
             if(!$day['is']){
-                foreach($batches as  $key=>$batch){
-                    $batch->batch_timetables()->where('day', $day['short'])->delete();
-                }
-            }
-        }
-
-        /* Only Class Teachers Entry */
-        if($request->first_lecture){
-            foreach($teachers as $teacher){
-                foreach($batches as $batch){
-                    if($teacher->id == $batch->class_teacher->staff_id){
-                        $lectures_per_week = $batch->class_teacher->subject_in_group->lectures_per_week;
-                        $lectures = $this->noOfLecture($batch->id, $batch->class_teacher->id);
-                        if($lectures_per_week > $lectures){}
-
-                        return $this->is_teacher($batch->academic_year_id, $teacher->id, 10, 'Mon');
-
-                        return $batch->batch_timetables;
-                    }
-                }
+                TimetableData::where('timetable_id', $timetable->id)
+                    ->whereIn('batch_id', $batches->pluck('id'))
+                    ->where('day', $day['short'])
+                    ->delete();
             }
         }
 
@@ -315,10 +325,10 @@ class BatchManagerController extends Controller
 
     /* Counting no of lectures of specific subject teacher */
     protected function noOfLecture($batch_id, $batch_teacher_id){
-        return Batch::find($batch_id)->batch_timetables()->where('batch_teacher_id', $batch_teacher_id)->count();
+        return TimetableData::where('batch_id', $batch_id)->where('batch_teacher_id', $batch_teacher_id)->count();
     }
 
-    /* Checking whether theacher is already booked for same slot */
+    /* Checking whether teacher is already booked for same slot */
     protected function is_teacher($academic_year_id, $staff_id, $student_shift_plan_id, $day){
 
         /* Get all slots of same time */
@@ -327,14 +337,14 @@ class BatchManagerController extends Controller
         $to = $ssp->to;
         $ssp_ids = StudentShiftPlan::where('from', $from)->where('to', $to)->pluck('id')->toArray();
 
-        /* Chech for batch teacher availability */
-        return DB::table('batch_timetables')
-        ->join('batches', 'batches.id', 'batch_timetables.batch_id')
+        /* Check for batch teacher availability */
+        return DB::table('timetable_data')
+        ->join('batches', 'batches.id', 'timetable_data.batch_id')
         ->where('batches.academic_year_id', $academic_year_id)
-        ->join('batch_teachers', 'batch_teachers.id', 'batch_timetables.batch_teacher_id')
+        ->join('batch_teachers', 'batch_teachers.id', 'timetable_data.batch_teacher_id')
         ->where('batch_teachers.staff_id', $staff_id)
-        ->whereIn('batch_timetables.student_shift_plan_id', $ssp_ids)
-        ->where('batch_timetables.day', $day)
+        ->whereIn('timetable_data.student_shift_plan_id', $ssp_ids)
+        ->where('timetable_data.day', $day)
         ->exists();
 
     }
