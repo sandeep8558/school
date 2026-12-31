@@ -121,6 +121,16 @@ Route::middleware(['auth','verified','administrator'])->group(function () {
     Route::post('/academic_year/save_holiday', [App\Http\Controllers\AcademicYearController::class, 'save_holiday']);
     Route::post('/academic_year/add_remove_holiday', [App\Http\Controllers\AcademicYearController::class, 'add_remove_holiday']);
 
+    /* Role-Based Calendars & Events API Calls */
+    Route::get('/academic_year/calendars/fetch/{academic_year_id}', [App\Http\Controllers\AcademicYearController::class, 'fetch_calendars']);
+    Route::post('/academic_year/calendars/save', [App\Http\Controllers\AcademicYearController::class, 'save_calendar']);
+    Route::post('/academic_year/calendars/delete', [App\Http\Controllers\AcademicYearController::class, 'delete_calendar']);
+    Route::get('/academic_year/calendars/{calendar_id}/events', [App\Http\Controllers\AcademicYearController::class, 'fetch_calendar_events']);
+    Route::post('/academic_year/calendars/{calendar_id}/toggle_event', [App\Http\Controllers\AcademicYearController::class, 'toggle_calendar_event']);
+    Route::post('/academic_year/calendars/{calendar_id}/bulk_recurring', [App\Http\Controllers\AcademicYearController::class, 'bulk_calendar_recurring']);
+    Route::post('/academic_year/calendars/{calendar_id}/bulk_holiday', [App\Http\Controllers\AcademicYearController::class, 'bulk_calendar_holiday']);
+    Route::post('/academic_year/calendars/{calendar_id}/clear_events', [App\Http\Controllers\AcademicYearController::class, 'clear_calendar_events']);
+
 
     /* Admission Pool Pages */
     Route::get('/admission_pool/intake', [App\Http\Controllers\AdmissionPoolController::class, 'intake']);
@@ -168,5 +178,6 @@ Route::middleware(['auth','verified','administrator'])->group(function () {
 
     /* Timetable API Calls */
     Route::post('/timetable/save_timetable', [App\Http\Controllers\TimetableController::class, 'save_timetable']);
+    Route::get('/timetable/fetch_timetables/{academic_year_id}', [App\Http\Controllers\TimetableController::class, 'fetch_timetables']);
 
 });

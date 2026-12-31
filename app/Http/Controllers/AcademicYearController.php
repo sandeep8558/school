@@ -11,6 +11,8 @@ use App\Models\Grade;
 use App\Models\AcademicYearWeekoff;
 use App\Models\AcademicYearHalfday;
 use App\Models\AcademicYearHoliday;
+use App\Models\Calendar;
+use App\Models\CalendarEvent;
 
 class AcademicYearController extends Controller
 {
@@ -57,6 +59,183 @@ class AcademicYearController extends Controller
         $branch_id = Auth::user()->branch_id;
         $academic_years = AcademicYear::where('branch_id', $branch_id)->orderBy('id', 'desc')->get();
         return Inertia::render('Administrator/AcademicYear/Calendar', compact('academic_years'));
+    }
+
+    /* =========================================================================
+       Role-Based Calendars & Events API
+       ========================================================================= */
+
+    public function fetch_calendars($academic_year_id){
+        $branch_id = Auth::user()->branch_id;
+        return Calendar::where('branch_id', $branch_id)
+            ->where('academic_year_id', $academic_year_id)
+            ->withCount(['weekoffs', 'holidays', 'halfdays'])
+            ->orderBy('id', 'asc')
+            ->get();
+    }
+
+    public function save_calendar(Request $request){
+        $validated = $request->validate([
+            'academic_year_id' => 'required|integer',
+            'name'             => 'required|string|max:255',
+            'description'      => 'nullable|string|max:1000',
+        ]);
+
+        $validated['branch_id'] = Auth::user()->branch_id;
+
+        if ($request->id) {
+            $calendar = Calendar::findOrFail($request->id);
+            $calendar->update($validated);
+        } else {
+            $calendar = Calendar::create($validated);
+        }
+
+        return response()->json([
+            'message'  => 'Calendar saved successfully.',
+            'calendar' => $calendar->loadCount(['weekoffs', 'holidays', 'halfdays']),
+        ]);
+    }
+
+    public function delete_calendar(Request $request){
+        $request->validate(['id' => 'required|integer']);
+        $calendar = Calendar::findOrFail($request->id);
+        $calendar->events()->delete();
+        $calendar->delete();
+
+        return response()->json(['message' => 'Calendar deleted successfully.']);
+    }
+
+    public function fetch_calendar_events($calendar_id){
+        return CalendarEvent::where('calendar_id', $calendar_id)
+            ->orderBy('on_date', 'asc')
+            ->get();
+    }
+
+    public function toggle_calendar_event(Request $request, $calendar_id){
+        $validated = $request->validate([
+            'on_date' => 'required|date',
+            'type'    => 'required|in:Weekoff,Holiday,Halfday',
+            'note'    => 'nullable|string|max:255',
+            'action'  => 'nullable|in:toggle,save,delete',
+        ]);
+
+        $action = $validated['action'] ?? 'toggle';
+        $existing = CalendarEvent::where('calendar_id', $calendar_id)
+            ->where('on_date', $validated['on_date'])
+            ->where('type', $validated['type'])
+            ->first();
+
+        if ($action === 'delete') {
+            if ($existing) $existing->delete();
+        } elseif ($action === 'save') {
+            CalendarEvent::updateOrCreate(
+                [
+                    'calendar_id' => $calendar_id,
+                    'on_date'     => $validated['on_date'],
+                    'type'        => $validated['type'],
+                ],
+                [
+                    'note' => $validated['note'] ?: $validated['type'],
+                ]
+            );
+        } else {
+            if ($existing) {
+                $existing->delete();
+            } else {
+                CalendarEvent::create([
+                    'calendar_id' => $calendar_id,
+                    'on_date'     => $validated['on_date'],
+                    'type'        => $validated['type'],
+                    'note'        => $validated['note'] ?: $validated['type'],
+                ]);
+            }
+        }
+
+        return response()->json([
+            'message' => 'Event updated.',
+            'events'  => CalendarEvent::where('calendar_id', $calendar_id)->orderBy('on_date', 'asc')->get(),
+        ]);
+    }
+
+    public function bulk_calendar_recurring(Request $request, $calendar_id){
+        $request->validate([
+            'type' => 'required|in:Weekoff,Halfday',
+            'note' => 'nullable|string|max:255',
+        ]);
+
+        $calendar = Calendar::with('academic_year')->findOrFail($calendar_id);
+        $ay = $calendar->academic_year;
+        if (!$ay || !$ay->from || !$ay->to) {
+            return response()->json(['error' => 'Academic Year start and end dates are required.'], 422);
+        }
+
+        $a = $this->getDays($request);
+        $dates = $this->getDates($a['days'], $a['which'], $ay->from, $ay->to);
+
+        if (sizeof($dates) === 0) {
+            return response()->json(['error' => 'Please select at least one weekday and occurrence week.'], 422);
+        }
+
+        $note = $request->note ?: ($request->type === 'Weekoff' ? 'Week Off' : 'Halfday');
+        foreach ($dates as $date) {
+            CalendarEvent::updateOrCreate(
+                [
+                    'calendar_id' => $calendar->id,
+                    'on_date'     => $date,
+                    'type'        => $request->type,
+                ],
+                ['note' => $note]
+            );
+        }
+
+        return response()->json([
+            'message' => 'Added ' . sizeof($dates) . ' ' . strtolower($request->type) . ' dates.',
+            'events'  => CalendarEvent::where('calendar_id', $calendar->id)->orderBy('on_date', 'asc')->get(),
+        ]);
+    }
+
+    public function bulk_calendar_holiday(Request $request, $calendar_id){
+        $validated = $request->validate([
+            'from' => 'required|date',
+            'to'   => 'required|date|after_or_equal:from',
+            'note' => 'required|string|max:255',
+        ]);
+
+        $calendar = Calendar::findOrFail($calendar_id);
+        $dates = $this->getFromToDates($validated['from'], $validated['to']);
+
+        foreach ($dates as $date) {
+            CalendarEvent::updateOrCreate(
+                [
+                    'calendar_id' => $calendar->id,
+                    'on_date'     => $date,
+                    'type'        => 'Holiday',
+                ],
+                ['note' => $validated['note']]
+            );
+        }
+
+        return response()->json([
+            'message' => 'Added holiday across ' . sizeof($dates) . ' day(s).',
+            'events'  => CalendarEvent::where('calendar_id', $calendar->id)->orderBy('on_date', 'asc')->get(),
+        ]);
+    }
+
+    public function clear_calendar_events(Request $request, $calendar_id){
+        $validated = $request->validate([
+            'type' => 'required|in:All,Weekoff,Holiday,Halfday',
+        ]);
+
+        $query = CalendarEvent::where('calendar_id', $calendar_id);
+        if ($validated['type'] !== 'All') {
+            $query->where('type', $validated['type']);
+        }
+        $query->delete();
+
+        return response()->json([
+            'message' => 'Cleared ' . $validated['type'] . ' events.',
+            'events'  => CalendarEvent::where('calendar_id', $calendar_id)->orderBy('on_date', 'asc')->get(),
+        ]);
     }
 
 

@@ -12,6 +12,7 @@ use App\Models\FeeGroupGrade;
 use App\Models\FeeGroupParameter;
 use App\Models\FeeGroupInstallment;
 use App\Models\FeeGroupLateFee;
+use App\Models\Calendar;
 
 class AcademicYearBootstrapSeeder extends Seeder
 {
@@ -141,6 +142,35 @@ class AcademicYearBootstrapSeeder extends Seeder
                     'ind'          => $inst['ind'],
                 ],
                 $inst
+            );
+        }
+
+        // 4. Default Role-Based Calendars
+        $calendars = [
+            [
+                'name'        => 'Students Calendar',
+                'description' => 'Academic working days, vacations, holidays, and halfdays for students.',
+            ],
+            [
+                'name'        => 'Teaching Staff Calendar',
+                'description' => 'Working schedule, training days, weekoffs, and holidays for teaching faculty.',
+            ],
+            [
+                'name'        => 'Watchmen & Support Staff Calendar',
+                'description' => 'Operational duty calendar and rotational weekoffs for security and support staff.',
+            ],
+        ];
+
+        foreach ($calendars as $cal) {
+            Calendar::updateOrCreate(
+                [
+                    'branch_id'        => $branch->id,
+                    'academic_year_id' => $academicYear->id,
+                    'name'             => $cal['name'],
+                ],
+                [
+                    'description' => $cal['description'],
+                ]
             );
         }
     }

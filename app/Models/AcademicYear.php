@@ -38,4 +38,8 @@ class AcademicYear extends Model
     public function batch_teachers(){
         return $this->hasManyThrough(BatchTeacher::class, Batch::class);
     }
+
+    public function calendars(){
+        return $this->hasMany(Calendar::class);
+    }
 }

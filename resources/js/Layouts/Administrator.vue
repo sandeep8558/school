@@ -105,10 +105,7 @@ export default {
                             prefix: '/academic_year',
                             children: [
                                 { label: 'Academic Year', href: '/academic_year/year' },
-                                { label: 'Weekoff', href: '/academic_year/weekoff' },
-                                { label: 'Halfday', href: '/academic_year/halfday' },
-                                { label: 'Holiday', href: '/academic_year/holiday' },
-                                { label: 'Calendar', href: '/academic_year/calendar' },
+                                { label: 'Calendars', href: '/academic_year/calendar' },
                             ],
                         },
                     ],
