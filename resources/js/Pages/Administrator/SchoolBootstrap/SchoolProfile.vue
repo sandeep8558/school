@@ -664,8 +664,8 @@ export default {
                     </form>
                 </div>
 
-                <!-- Branches Cards Grid -->
-                <div v-if="filteredBranches.length > 0" class="mt-6 grid grid-cols-1 xl:grid-cols-2 gap-5">
+                <!-- Branches Cards List -->
+                <div v-if="filteredBranches.length > 0" class="mt-6 grid grid-cols-1 gap-5">
                     <article
                         v-for="branch in filteredBranches"
                         :key="branch.id"
