@@ -134,7 +134,7 @@ export default {
     <Head title="Designation Manager" />
 
     <Administrator>
-        <div class="max-w-7xl mx-auto space-y-6">
+        <div class="w-full space-y-6">
 
             <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
                 <!-- Header -->

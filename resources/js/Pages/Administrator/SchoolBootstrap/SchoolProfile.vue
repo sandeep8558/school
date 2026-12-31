@@ -258,7 +258,7 @@ export default {
     <Head title="School Profile" />
 
     <Administrator>
-        <div class="max-w-7xl mx-auto space-y-6">
+        <div class="w-full space-y-6">
 
             <!-- School Profile Hero Card -->
             <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
